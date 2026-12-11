@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Батарея JK — монитор</title>
+<meta name="claude:search" content="Монитор домашней батареи с BMS JK через Bluetooth в Chrome, ставится как приложение. Светящееся кольцо заряда со временем до отключения инвертора, живая схема потоков энергии с жидкостью в батарее, график отключений очереди с расчётом, хватит ли батареи, «что если включить», журнал отключений, здоровье батареи и большое табло.">
+<meta name="theme-color" content="#0f1215">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d9dee3,#0d1013);--panel:light-dark(#fff,#171b1f);--ink:light-dark(#0b0d0f,#f2f4f6);--mute:light-dark(#505a63,#929ca6);--line:light-dark(#c9d1d7,#2a3036);--red:#e8251a;--grn:light-dark(#0f8a4a,#3ddc84);--blue:light-dark(#0b5cc4,#5aa2ff);--amb:light-dark(#b86e00,#ffb02e);--glow:var(--grn)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+h1,h2,.big{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:20px}
+.wrap{max-width:1080px;margin:0 auto;padding:14px 14px 40px}
+.card{background:var(--panel);border-radius:18px;padding:16px;animation:up .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes up{from{opacity:0;transform:translateY(18px) scale(.98)}}
+.lbl{font-size:14px;color:var(--mute)}
+button,input,textarea{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer;transition:transform .15s,background .3s}
+button:active{transform:scale(.95)}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;margin-bottom:12px}
+header h1{font-size:26px;flex:1}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){.acts{width:100%}.acts button{flex:1;padding:0 10px}}
+#inst{display:none}
+.st{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
+.dot.on{background:var(--grn);animation:pulse 2s infinite}.dot.wait{background:var(--amb);animation:pulse .9s infinite}
+@keyframes pulse{50%{opacity:.3;transform:scale(.7)}}
+.bar{border-radius:14px;padding:12px 16px;margin-bottom:12px;display:none;animation:up .5s both}
+.bar b{display:block;font-size:17px;margin-bottom:2px}
+#nobt,#alarm{background:var(--red);color:#fff}
+#alarm{animation:up .5s both,blink 1.6s infinite}
+@keyframes blink{50%{filter:brightness(1.3)}}
+#demob{background:var(--amb);color:#000;font-weight:600}
+</style>
+<div class="wrap">
+<header>
+  <h1>Батарея</h1>
+  <div class="st"><span class="dot" id="dot"></span><span id="stx">не подключено</span></div>
+  <div class="acts"><button class="ghost" id="inst">Установить</button><button class="ghost" id="demo">Пример</button><button class="ghost" id="tab">Табло</button><button id="btn">Подключить</button></div>
+</header>
+<div class="bar" id="demob">Пример с придуманными цифрами — это не ваша батарея. Нажмите «Подключить», чтобы увидеть настоящие данные.</div>
+<div class="bar" id="nobt"><b>Bluetooth в этом окне недоступен</b><span id="nobtx"></span></div>
+<div class="bar" id="autoh" style="background:var(--panel)"><b>Чтобы батарея подключалась сама</b>Откройте в Chrome адрес <b style="display:inline;font-size:inherit">chrome://flags</b>, найдите «Web Bluetooth new permissions backend», выберите Enabled и перезапустите Chrome. Потом один раз нажмите «Подключить» — дальше страница будет подключаться сама при открытии. Лучше всего это работает, если страница установлена как приложение.</div>
+<div class="bar" id="alarm"><b>Внимание</b><span id="alx"></span></div>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.gauge{display:grid;place-items:center;position:relative;padding:14px;overflow:hidden}
+.gauge::before{content:"";position:absolute;inset:12%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--glow) 34%,transparent),transparent);filter:blur(18px);animation:aura 4s ease-in-out infinite;transition:background 1s}
+@keyframes aura{50%{transform:scale(1.12);opacity:.6}}
+.gauge svg{width:min(100%,340px);height:auto;display:block;position:relative}
+#ring{transition:stroke-dasharray 1.4s cubic-bezier(.2,.8,.2,1)}
+#knob{transform-origin:100px 100px;transition:transform 1.4s cubic-bezier(.2,.8,.2,1)}
+#knob circle{animation:kp 2s ease-in-out infinite}
+@keyframes kp{50%{r:9}}
+.g1,.g2{transition:stop-color 1s}
+.ctr{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:0 20%}
+#ico{width:26px;height:26px;margin-bottom:2px}
+#ico.chg{animation:zap 1.6s infinite}
+@keyframes zap{0%,100%{opacity:1}45%{opacity:.35}50%{opacity:1}55%{opacity:.5}}
+#mode{font-size:14px;color:var(--mute);transition:opacity .4s}
+#time{font-size:clamp(34px,9vw,50px);margin:4px 0;transition:color .5s}
+#time.low{color:var(--red)}
+#when{font-size:16px;font-weight:600}
+#socx{font-size:14px;color:var(--mute);margin-top:6px}
+.flow svg{width:100%;height:auto;display:block}
+.flow text{font:600 13px Inter,sans-serif;fill:var(--ink)}
+.flow .m{fill:var(--mute);font-weight:500;font-size:12px}
+.fl{fill:none;stroke:var(--line);stroke-width:8;stroke-linecap:round}
+.fx{fill:none;stroke-width:8;stroke-linecap:round;stroke-dasharray:.1 18;opacity:0;transition:opacity .6s;filter:drop-shadow(0 0 3px currentColor)}
+.fx.on{opacity:1;animation:run 1s linear infinite}
+.fx.rev{animation-direction:reverse}
+@keyframes run{to{stroke-dashoffset:-18.1}}
+.ic{fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round;transition:opacity .6s}
+.ic.off{opacity:.22}
+#lev{transition:transform 1.4s cubic-bezier(.2,.8,.2,1)}
+.wave{animation:wv 3s linear infinite}
+.wave.fast{animation-duration:1.1s}
+@keyframes wv{to{transform:translateX(-40px)}}
+#bolt{opacity:0;transition:opacity .5s}#bolt.on{opacity:1;animation:zap 1.6s infinite}
+</style>
+<section class="hero">
+  <div class="card gauge">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop class="g1" offset="0" stop-color="#3ddc84"/><stop class="g2" offset="1" stop-color="#5aa2ff"/></linearGradient></defs>
+      <circle cx="100" cy="100" r="86" fill="none" stroke="var(--line)" stroke-width="12"/>
+      <circle id="ring" cx="100" cy="100" r="86" fill="none" stroke="url(#rg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 541" transform="rotate(-90 100 100)"/>
+      <g id="knob"><circle cx="100" cy="14" r="7" fill="var(--panel)" stroke="url(#rg)" stroke-width="4"/></g>
+    </svg>
+    <div class="ctr">
+      <svg id="ico" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"><path id="icop" d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+      <div id="mode">нажмите «Подключить»</div>
+      <div class="big" id="time">—</div>
+      <div id="when">&nbsp;</div>
+      <div id="socx">заряд —</div>
+    </div>
+  </div>
+  <div class="card flow">
+    <div class="lbl" id="flowl">Потоки энергии</div>
+    <svg viewBox="0 0 340 236" role="img" aria-label="Схема: сеть, инвертор, дом и батарея">
+      <defs><clipPath id="bc"><rect x="150" y="156" width="40" height="62" rx="4"/></clipPath></defs>
+      <path class="fl" d="M64 70H138"/><path class="fl" d="M202 70H276"/><path class="fl" d="M170 98V148"/>
+      <path class="fx" id="fGrid" d="M64 70H138" stroke="var(--blue)" style="color:var(--blue)"/>
+      <path class="fx" id="fHouse" d="M202 70H276" stroke="var(--ink)" style="color:var(--ink)"/>
+      <path class="fx" id="fBat" d="M170 98V148" stroke="var(--grn)" style="color:var(--grn)"/>
+      <g class="ic" id="iGrid"><path d="M26 104L38 36L50 104M31 74H45M28 90H48M33 52H43M20 46H56"/></g>
+      <g class="ic"><rect x="138" y="44" width="64" height="54" rx="12"/><path d="M154 72q8-12 16 0t16 0"/></g>
+      <g class="ic"><path d="M282 72L306 50L330 72M288 66V104H324V66"/><rect x="300" y="84" width="10" height="20"/></g>
+      <g clip-path="url(#bc)"><g id="lev" style="transform:translateY(60px)"><path id="wave" class="wave" d="M130 156q10-5 20 0t20 0t20 0t20 0t20 0t20 0V240H130Z" fill="var(--grn)" opacity=".85"/></g></g>
+      <g class="ic"><rect x="146" y="152" width="48" height="70" rx="8"/><rect x="160" y="146" width="20" height="6" rx="2"/></g>
+      <path id="bolt" d="M173 166l-9 16h7l-3 13 10-18h-7z" fill="var(--ink)"/>
+      <text x="38" y="124" text-anchor="middle" id="tGrid">сеть</text>
+      <text x="170" y="36" text-anchor="middle" class="m">инвертор</text>
+      <text x="306" y="124" text-anchor="middle">дом</text>
+      <text x="239" y="58" text-anchor="middle" id="wHouse"></text>
+      <text x="206" y="190" id="wBat"></text>
+      <text x="206" y="208" id="wBat2" class="m"></text>
+    </svg>
+  </div>
+</section>
+
+<style>
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+.kpi .big{font-size:clamp(28px,7vw,38px);margin-top:2px}
+.kpi .sub{font-size:14px;color:var(--mute);margin-top:6px}
+.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:10px;display:flex}
+.meter i{display:block;height:100%;background:var(--ink);transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.meter i+i{background:linear-gradient(90deg,var(--grn),color-mix(in srgb,var(--grn) 40%,transparent))}
+#addw{color:var(--grn)}
+</style>
+<section class="kp">
+  <div class="card kpi">
+    <div class="lbl" id="ldl">Нагрузка сейчас</div>
+    <div class="big" id="load">—</div>
+    <div class="meter"><i id="mUse" style="width:0"></i><i id="mFree" style="width:0"></i></div>
+    <div class="sub">Можно включить ещё <b id="addw">—</b> · предел батареи <span id="lim">—</span></div>
+  </div>
+  <div class="card kpi">
+    <div class="lbl" id="sesl">За это отключение</div>
+    <div class="big" id="ses">—</div>
+    <div class="sub" id="sesx">данные появятся при разряде</div>
+  </div>
+  <div class="card kpi">
+    <div class="lbl">Батарея</div>
+    <div class="big" id="v">—</div>
+    <div class="sub">ток <b id="i">—</b> · до отключения доступно <b id="rem">—</b></div>
+  </div>
+</section>
+
+<style>
+.sch{margin-top:12px}
+.shd{display:flex;justify-content:space-between;align-items:baseline;gap:6px 10px;flex-wrap:wrap}
+#cd{font-family:"Inter Tight",sans-serif;font-weight:700;font-size:clamp(22px,5.5vw,30px);margin-top:10px;line-height:1.15}
+#verd{margin-top:6px;font-size:16px}
+#verd.bad{color:var(--red);font-weight:600}#verd.ok{color:var(--grn);font-weight:600}
+.day{margin-top:14px}
+.day .lbl{margin-bottom:4px}
+.tl{position:relative;height:34px;border-radius:10px;background:color-mix(in srgb,var(--grn) 24%,var(--panel));overflow:hidden}
+.tl i{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,var(--red),color-mix(in srgb,var(--red) 75%,#000));transform-origin:left;animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{transform:scaleX(0)}}
+.tl b{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:var(--ink);border-radius:2px;animation:nowp 2s infinite}
+@keyframes nowp{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--ink) 18%,transparent)}}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:3px}
+.ed{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:14px}
+.ed label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:10px 12px;resize:vertical}
+.hint{font-size:13px;color:var(--mute);margin-top:8px}
+</style>
+<section class="card sch">
+  <div class="shd"><h2>Отключения · очередь <span id="qn">3.2</span></h2><span class="lbl"><span style="color:var(--red)">■</span> без света · <span style="color:var(--grn)">■</span> свет есть · черта — сейчас</span></div>
+  <div id="cd">Вставьте график ниже</div>
+  <div id="verd"></div>
+  <div class="day"><div class="lbl" id="d0l">Сегодня</div><div class="tl" id="tl0"></div><div class="ticks"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
+  <div class="day"><div class="lbl" id="d1l">Завтра</div><div class="tl" id="tl1"></div><div class="ticks"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
+  <div class="ed">
+    <div><label for="s0">График на сегодня</label><textarea id="s0" placeholder="07:00–11:00, 17:30–21:30"></textarea></div>
+    <div><label for="s1">График на завтра</label><textarea id="s1" placeholder="можно вставить пост из Telegram целиком"></textarea></div>
+  </div>
+  <p class="hint">Вставьте график из канала ДТЕК или с сайта. Можно весь пост: если там несколько строк, страница возьмёт только строку с вашей очередью и найдёт интервалы «ЧЧ:ММ–ЧЧ:ММ». Сайт ДТЕК закрыт для программ, поэтому сама страница график не подтянет.</p>
+</section>
+
+<style>
+.whatif{margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:500;transition:background .25s,color .25s,transform .15s,border-color .25s}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);animation:pop .3s}
+@keyframes pop{50%{transform:scale(1.08)}}
+.rng{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.rng input{flex:1;min-width:180px;height:44px;accent-color:var(--grn)}
+#wires{margin-top:12px;font-size:18px;font-weight:600;transition:color .4s}
+#wires.bad{color:var(--red)}
+#wires small{display:block;font-size:14px;font-weight:400;color:var(--mute)}
+</style>
+<section class="card whatif">
+  <h2>Что если включить</h2>
+  <div class="chips" id="chips"></div>
+  <div class="rng"><label for="xw" class="lbl">Другое</label><input type="range" id="xw" min="0" max="3000" step="100" value="0"><b id="xwv">0 Вт</b></div>
+  <div id="wires">Выберите приборы — покажу, до скольки хватит батареи</div>
+</section>
+
+<style>
+.hist{margin-top:12px}
+.hh{display:flex;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;align-items:baseline}
+#chart{width:100%;height:180px;display:block;margin-top:8px}
+#chart .ln{stroke-dasharray:3000;stroke-dashoffset:3000;animation:draw 1.8s cubic-bezier(.4,0,.2,1) forwards}
+#chart .ar{animation:fade 1.4s both}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{from{opacity:0}}
+</style>
+<section class="card hist">
+  <div class="hh"><h2>Мощность и заряд за 4 часа</h2><span class="lbl">заливка — расход, зелёная линия — заряд %</span></div>
+  <svg id="chart"></svg>
+</section>
+
+<style>
+.cells{margin-top:12px}
+.chead{display:flex;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.c{position:relative;border:1px solid var(--line);border-radius:11px;padding:6px 6px 8px;text-align:center;overflow:hidden}
+.c u{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,color-mix(in srgb,var(--grn) 34%,transparent),color-mix(in srgb,var(--grn) 10%,transparent));transition:height 1.2s cubic-bezier(.2,.8,.2,1);text-decoration:none}
+.c small{position:relative;color:var(--mute);font-size:12px;display:block}
+.c b{position:relative;font-size:15px}
+.c.mn{border-color:var(--red)}.c.mn b{color:var(--red)}
+.c.mx{border-color:var(--blue)}.c.mx b{color:var(--blue)}
+.temps{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font-size:15px}
+.temps span{color:var(--mute)}
+</style>
+<section class="card cells">
+  <div class="chead"><h2>Ячейки</h2><div>Разница <b id="dl">—</b> · средн. <b id="av">—</b></div></div>
+  <div class="grid" id="grid"></div>
+  <div class="temps">
+    <div><span>Датчик 1</span> <b id="t1">—</b></div>
+    <div><span>Датчик 2</span> <b id="t2">—</b></div>
+    <div><span>Ключи BMS</span> <b id="tm">—</b></div>
+    <div><span>Балансир</span> <b id="bl">—</b></div>
+    <div><span>Циклы</span> <b id="cy">—</b></div>
+  </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px}
+.rows{margin-top:10px;display:grid}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px;animation:up .5s both}
+.row:last-child{border:0}
+.row span{color:var(--mute);font-size:14px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:64px;margin-top:12px}
+.bars i{flex:1;background:var(--ink);border-radius:4px 4px 0 0;min-height:3px;transform-origin:bottom;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{transform:scaleY(0)}}
+.empty{color:var(--mute);font-size:15px;margin-top:10px}
+</style>
+<section class="two">
+  <div class="card"><h2>Журнал отключений</h2><div class="rows" id="jr"></div></div>
+  <div class="card"><h2>Здоровье батареи</h2>
+    <div class="rows" id="hl"></div>
+    <div class="lbl" style="margin-top:12px">Наибольшая разница ячеек под нагрузкой, по дням</div>
+    <div class="bars" id="cdb"></div>
+    <div class="hint" id="cdx"></div>
+  </div>
+</section>
+
+<style>
+.set{margin-top:12px}
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end;margin-top:10px}
+.sg label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.sg input[type=number],.sg input[type=text]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:0 12px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px}
+.chk input{width:22px;height:22px;flex:none;accent-color:var(--grn)}
+.chk label{margin:0!important;color:var(--ink)!important;font-size:16px!important}
+details{margin-top:12px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mute)}
+pre{font-size:13px;white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:10px;max-height:260px;overflow:auto}
+.note{font-size:14px;color:var(--mute);margin:12px 2px}
+</style>
+<style>
+.rem{margin-top:12px}
+.rem .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.rem .row2 button{flex:1;min-width:200px}
+.rp{margin-top:14px;display:none;animation:up .5s both}
+.keyv{font:700 clamp(22px,6vw,30px)/1.2 "Inter Tight",sans-serif;letter-spacing:.06em;margin:4px 0 8px;overflow-wrap:anywhere}
+.rp input[type=text]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:0 12px;margin:6px 0 10px}
+.rp ol{margin:6px 0 0;padding-left:20px;font-size:15px}
+.rp li{margin:4px 0}
+.live{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.live i{width:10px;height:10px;border-radius:50%;background:var(--grn);animation:pulse 1.6s infinite}
+.live.old i{background:var(--amb)}
+#rmsg{margin-top:8px;font-size:14px;color:var(--mute)}
+#rmsg.bad{color:var(--red)}
+</style>
+<section class="card rem" id="remc">
+  <h2>Удалённый доступ</h2>
+  <div class="lbl" style="margin-top:4px">Старый телефон у батареи передаёт данные, а вы смотрите их со своего телефона откуда угодно. Работает в установленном приложении.</div>
+  <div class="row2"><button id="rTx">Этот телефон у батареи</button><button class="ghost" id="rRx">Смотреть с другого телефона</button></div>
+  <div class="rp" id="pTx">
+    <div class="live" id="txLive"><i></i><span id="txSt">передатчик включается…</span></div>
+    <div class="lbl" style="margin-top:12px">Ключ для просмотра — введите его на своём телефоне</div>
+    <div class="keyv" id="txKey"></div>
+    <div class="row2" style="margin-top:0"><button class="ghost" id="txCopy">Копировать ссылку для просмотра</button><button class="ghost" id="txTest">Проверить уведомление</button></div>
+    <div class="lbl" style="margin-top:14px">Уведомления на ваш телефон (свет пропал, свет дали, осталось мало):</div>
+    <ol><li>Установите приложение <b>ntfy</b> (Google Play, F-Droid или App Store; без магазина — сайт ntfy.sh/app).</li><li>Нажмите «+» и подпишитесь на тему <b id="txTopic"></b></li><li>Нажмите «Проверить уведомление» выше.</li></ol>
+    <div class="chk" style="margin-top:8px"><input type="checkbox" id="txNt"><label for="txNt">Отправлять уведомления</label></div>
+    <div class="row2"><button class="ghost" id="txOff">Выключить передатчик</button></div>
+  </div>
+  <div class="rp" id="pRx">
+    <label for="rxKey" class="lbl">Ключ или ссылка с телефона у батареи</label>
+    <input type="text" id="rxKey" autocomplete="off" spellcheck="false">
+    <div class="row2" style="margin-top:0"><button id="rxGo">Смотреть</button><button class="ghost" id="rxOff">Остановить просмотр</button></div>
+    <div class="live" id="rxLive" style="margin-top:12px;display:none"><i></i><span id="rxSt"></span></div>
+  </div>
+  <div id="rmsg"></div>
+  <details><summary>Сервер-посредник</summary><input type="text" id="srv" style="width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:0 12px"><div class="hint">Бесплатный общедоступный MQTT-сервер. Если не соединяется, попробуйте wss://broker.emqx.io:8084/mqtt — одинаковый на обоих телефонах.</div></details>
+</section>
+
+<section class="card set">
+  <h2>Настройки</h2>
+  <div class="sg">
+    <div><label for="q">Очередь</label><input type="text" id="q" maxlength="6"></div>
+    <div><label for="rs">Остаётся в батарее при отключении инвертора, А·ч</label><input type="number" id="rs" min="0" max="60" step="1"></div>
+    <div><label for="fl">Полная батарея по BMS, А·ч</label><input type="number" id="fl" min="10" max="400" step="1"></div>
+    <div><label for="ld">Обычная нагрузка дома, Вт</label><input type="number" id="ld" min="50" max="5000" step="50"></div>
+    <div><label for="im">Безопасный ток батареи, А</label><input type="number" id="im" min="10" max="100" step="5"></div>
+    <div><label for="am">Предупредить за, мин</label><input type="number" id="am" min="5" max="120" step="5"></div>
+    <div class="chk"><input type="checkbox" id="wk"><label for="wk">Не гасить экран</label></div>
+  </div>
+</section>
+<p class="note">Время считается по средней нагрузке за ~2 минуты, до отключения инвертора на 48 В. Пароль BMS не нужен — страница только читает данные. Перед подключением закройте приложение JK BMS: батарея держит одно подключение. Журнал и график хранятся только на этом телефоне.</p>
+<details><summary>Технические данные (для проверки)</summary><pre id="log"></pre><button class="ghost" id="cp">Копировать</button></details>
+</div>
+
+<style>
+#board{position:fixed;inset:0;background:radial-gradient(circle at 50% 40%,#13261b,#000 70%);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2vh;text-align:center;z-index:9;padding:20px;cursor:pointer}
+#board.dis{background:radial-gradient(circle at 50% 40%,#2a1c05,#000 70%)}
+#board.on{display:flex;animation:fadein .5s}
+@keyframes fadein{from{opacity:0}}
+#bTime{font:800 clamp(52px,15vw,190px)/1 "Inter Tight",sans-serif;white-space:nowrap}
+#bTime.low{color:var(--red);animation:blink 1.4s infinite}
+#bSub{font-size:clamp(20px,4.5vw,40px);color:#bbb}
+#bRow{display:flex;gap:6vw;font:700 clamp(28px,7vw,70px)/1 "Inter Tight",sans-serif}
+#bRow span{display:block;font:500 clamp(14px,2.4vw,22px) Inter,sans-serif;color:#999;margin-top:6px}
+#board small{position:absolute;bottom:16px;color:#666;font-size:14px}
+</style>
+<div id="board" role="dialog" aria-label="Табло">
+  <div id="bSub">—</div>
+  <div id="bTime">—</div>
+  <div id="bRow"><div id="bSoc">—<span>заряд</span></div><div id="bLoad">—<span>нагрузка</span></div></div>
+  <small>нажмите, чтобы закрыть</small>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const EFF=0.9,C=2*Math.PI*86;
+const S={q:'3.2',rs:8,fl:121,ld:800,im:85,am:30,ses:null,last:null,jr:[],cap:[],cd:{},sch:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem('jkmon')||'{}'))}catch(e){}
+const store=()=>{try{localStorage.setItem('jkmon',JSON.stringify(S))}catch(e){}};
+for(const k of ['rs','fl','ld','im','am']){$(k).value=S[k];$(k).onchange=()=>{S[k]=+$(k).value||S[k];store();refresh()}}
+$('q').value=S.q;$('qn').textContent=S.q;$('q').onchange=()=>{S.q=$('q').value.trim()||'3.2';$('qn').textContent=S.q;store();sched()};
+document.querySelectorAll('.card').forEach((c,k)=>c.style.animationDelay=(k*0.06)+'s');
+
+let H=[];try{H=JSON.parse(localStorage.getItem('jkhist')||'[]').filter(p=>Date.now()-p.t<4*3600e3)}catch(e){}
+
+const lines=[];
+const log=m=>{lines.push(new Date().toLocaleTimeString('ru')+' '+m);if(lines.length>40)lines.shift();$('log').textContent=lines.join('\n')};
+$('cp').onclick=()=>{navigator.clipboard?.writeText($('log').textContent).catch(()=>{})};
+const status=(t,c)=>{$('stx').textContent=t;$('dot').className='dot '+(c||'')};
+
+const fmt=(x,d=0)=>x.toLocaleString('ru',{minimumFractionDigits:d,maximumFractionDigits:d});
+const kw=w=>Math.abs(w)>=995?fmt(w/1000,1)+' кВт':fmt(Math.round(w/10)*10)+' Вт';
+const hm=h=>{if(!isFinite(h)||h<0)return'—';const m=Math.round(h*60);return m<60?m+' мин':Math.floor(m/60)+' ч '+String(m%60).padStart(2,'0')+' мин'};
+const hhmm=d=>d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
+const clock=h=>hhmm(new Date(Date.now()+h*3600e3));
+const dkey=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const ddm=t=>new Date(t).toLocaleDateString('ru',{day:'numeric',month:'short'});
+const RM=matchMedia('(prefers-reduced-motion:reduce)');
+
+function tw(el,to,f){
+  const from=el._v??to;el._v=to;
+  if(RM.matches||from===to){el.textContent=f(to);return}
+  const t0=performance.now();
+  const step=t=>{if(el._v!==to)return;const k=Math.min(1,(t-t0)/700),e=1-(1-k)**3;el.textContent=f(from+(to-from)*e);if(k<1)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+}
+
+// what-if
+const AP=[['Чайник',2000],['Бойлер',2000],['Индукция',1800],['Микроволновка',1200],['Кондиционер',900],['Тёплый пол',400],['Холодильник',150]];
+const on=new Set();
+$('chips').innerHTML=AP.map((a,k)=>'<button class="chip" aria-pressed="false" data-k="'+k+'">'+a[0]+' '+fmt(a[1]/1000,1)+'</button>').join('');
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const k=+b.dataset.k;on.has(k)?on.delete(k):on.add(k);b.setAttribute('aria-pressed',on.has(k));whatif()};
+$('xw').oninput=()=>{$('xwv').textContent=kw(+$('xw').value);whatif()};
+
+// schedule
+const parse=t=>{t=t||'';const L=t.split(/\n/);if(L.length>1&&L.some(l=>l.includes(S.q)))t=L.filter(l=>l.includes(S.q)).join(' ');const r=[],re=/(\d{1,2})[:.](\d{2})\s*[–—\-−]\s*(\d{1,2})[:.](\d{2})/g;let m;while(m=re.exec(t)){const a=+m[1]*60+ +m[2],b=+m[3]*60+ +m[4];if(a<1440&&b<=1440&&b>a)r.push([a,b])}return r.sort((x,y)=>x[0]-y[0])};
+const loadSch=()=>{$('s0').value=S.sch[dkey(0)]||'';$('s1').value=S.sch[dkey(1)]||''};
+loadSch();
+for(const [id,o] of [['s0',0],['s1',1]])$(id).oninput=()=>{S.sch[dkey(o)]=$(id).value;for(const k in S.sch)if(k<dkey(0))delete S.sch[k];store();sched();if(S.role==='rx'&&mq?.connected)mq.publish(T('cmd'),JSON.stringify({sch:S.sch}))};
+let demoSch=null,schDay=dkey(0);
+const win=o=>demoSch&&!(S.sch[dkey(o)])?demoSch[o]:parse(S.sch[dkey(o)]);
+const mmTxt=m=>m>=1440?'24:00':String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+let tlSig='';
+
+function sched(){
+  if(schDay!==dkey(0)){schDay=dkey(0);loadSch()}
+  const now=new Date(),nm=now.getHours()*60+now.getMinutes()+now.getSeconds()/60,W0=win(0),W1=win(1);
+  $('d0l').textContent='Сегодня, '+ddm(now);$('d1l').textContent='Завтра, '+ddm(Date.now()+864e5);
+  const sig=JSON.stringify([W0,W1]);
+  if(sig!==tlSig){tlSig=sig;
+    const tl=(el,W)=>{el.innerHTML=W.map(([a,b],k)=>'<i style="left:'+(a/14.4)+'%;width:'+((b-a)/14.4)+'%;animation-delay:'+k*.12+'s" title="'+mmTxt(a)+'–'+mmTxt(b)+'"></i>').join('')+(el.id==='tl0'?'<b id="nowm"></b>':'')};
+    tl($('tl0'),W0);tl($('tl1'),W1)}
+  const nmk=$('nowm');if(nmk)nmk.style.left=(nm/14.4)+'%';
+  const cd=$('cd'),vd=$('verd');vd.className='';vd.textContent='';
+  if(!W0.length&&!W1.length){cd.textContent=S.sch[dkey(0)]?'Сегодня отключений нет':'Вставьте график ниже';return}
+  const cur=W0.find(([a,b])=>nm>=a&&nm<b);
+  let next=W0.find(([a])=>a>nm),nextDay=0;
+  if(!next&&W1.length){next=W1[0];nextDay=1}
+  const I=D?(mode==='dis'?-Iavg:S.ld/(EFF*D.V)):null,usable=D?Math.max(0,D.rem-S.rs):null;
+  if(cur){
+    let end=cur[1];if(end===1440&&W1.length&&W1[0][0]===0)end=1440+W1[0][1];
+    const h=(end-nm)/60;cd.textContent='Света нет до '+mmTxt(end%1440||1440)+' · ещё '+hm(h);
+    if(D&&I>0.05){const have=usable/I;
+      if(have>=h){vd.className='ok';vd.textContent='Батареи хватит до включения, запас ~'+hm(have-h)}
+      else{vd.className='bad';vd.textContent='Не хватит ~'+hm(h-have)+'. Чтобы дотянуть, держите нагрузку до '+kw(usable/h*D.V*EFF)}}
+    else if(!D)vd.textContent='Подключите батарею — посчитаю, хватит ли её';
+  }else if(next){
+    const ta=nextDay*1440+next[0],dur=(next[1]-next[0])/60,h=(ta-nm)/60;
+    cd.textContent='Отключение '+(nextDay?'завтра ':'')+'в '+mmTxt(next[0])+' · через '+hm(h)+' · на '+hm(dur);
+    if(D){const rs=Math.min(S.fl,D.rem+(mode==='chg'?Iavg*h:0)),u=Math.max(0,rs-S.rs),need=dur*S.ld/(EFF*D.V);
+      if(u>=need){vd.className='ok';vd.textContent='К началу будет ~'+fmt(rs,0)+' А·ч — при '+kw(S.ld)+' хватит с запасом ~'+hm(u/(S.ld/(EFF*D.V))-dur)}
+      else{vd.className='bad';vd.textContent='При '+kw(S.ld)+' не хватит. Держите нагрузку до '+kw(u/dur*D.V*EFF)}}
+    else vd.textContent='Подключите батарею — посчитаю, хватит ли её';
+  }else cd.textContent='Больше отключений по графику нет';
+}
+
+// bluetooth
+const bt=navigator.bluetooth;
+log('secure='+window.isSecureContext+' bluetooth='+!!bt+' framed='+(window.top!==window.self));
+const noBt=t=>{$('nobt').style.display='block';$('nobtx').textContent=t};
+if(!window.isSecureContext)noBt('Страница открыта не по защищённому адресу. Откройте её по ссылке https:// в Chrome.');
+else if(!bt)noBt('Этот браузер или это окно не даёт странице доступ к Bluetooth. На Android откройте в Chrome, на iPhone — в браузере Bluefy.');
+
+const SVC=0xffe0,CHR=0xffe1;
+let dev=null,chr=null,want=false,buf=[],off=null,last=0,Iavg=null,lastT=0,frames=0,D=null,mode='',cand='',candN=0,acc={s:0,n:0,m:0},alertKey='',ac=null,demoT=null;
+
+const cmd=c=>{const f=new Uint8Array(20);f.set([0xAA,0x55,0x90,0xEB,c,0]);let s=0;for(let k=0;k<19;k++)s+=f[k];f[19]=s&255;return f};
+const send=async c=>{try{chr.writeValueWithoutResponse?await chr.writeValueWithoutResponse(cmd(c)):await chr.writeValue(cmd(c))}catch(e){try{await chr.writeValue(cmd(c))}catch(e2){log('запись: '+e2.message)}}};
+
+function onData(ev){
+  const dv=ev.target.value,v=new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength);
+  if(v.length>=4&&v[0]==0x55&&v[1]==0xAA&&v[2]==0xEB&&v[3]==0x90)buf=[];
+  for(const b of v)buf.push(b);
+  if(buf.length>=300){
+    const f=buf.slice(0,300);buf=[];
+    let s=0;for(let k=0;k<299;k++)s+=f[k];
+    if((s&255)!==f[299]){log('кадр с ошибкой CRC, тип '+f[4]);return}
+    handle(f);
+  }
+  if(buf.length>600)buf=[];
+}
+
+function decode(f,o){
+  const u16=k=>f[k]|f[k+1]<<8,i16=k=>{const x=u16(k);return x>32767?x-65536:x},
+        u32=k=>(f[k]|f[k+1]<<8|f[k+2]<<16|f[k+3]<<24)>>>0,i32=k=>f[k]|f[k+1]<<8|f[k+2]<<16|f[k+3]<<24;
+  const n=24+o/2,cells=[];for(let k=0;k<n;k++)cells.push(u16(6+2*k)/1000);
+  const o2=o*2;
+  return{cells,avg:u16(58+o)/1000,mos:(o?i16(112+o):i16(134))/10,
+    V:u32(118+o2)/1000,I:i32(126+o2)/1000,t1:i16(130+o2)/10,t2:i16(132+o2)/10,bal:i16(138+o2)/1000,
+    soc:f[141+o2],rem:u32(142+o2)/1000,nom:u32(146+o2)/1000,cyc:u32(150+o2)};
+}
+
+function handle(f){
+  const t=f[4];
+  if(t===3){
+    const str=(a,b)=>String.fromCharCode(...f.slice(a,b).filter(x=>x>31&&x<127));
+    log('устройство: '+str(6,22)+' железо '+str(22,30)+' прошивка '+str(30,38));
+    send(0x96);return;
+  }
+  if(t!==2)return;
+  if(off===null){
+    let best=null;
+    for(const o of [16,0]){
+      const d=decode(f,o),live=d.cells.filter(x=>x>0.5),sum=live.reduce((a,b)=>a+b,0),err=Math.abs(d.V-sum);
+      log('формат '+(o?'32S':'24S')+': ячеек '+live.length+', сумма '+sum.toFixed(2)+' В, BMS '+d.V.toFixed(2)+' В');
+      if(live.length&&d.soc<=100&&err<1.5&&(!best||err<best.err))best={o,err};
+    }
+    if(!best){log('формат не распознан');return}
+    off=best.o;log('выбран формат '+(off?'JK02 32S':'JK02 24S'));
+  }
+  frames++;last=Date.now();
+  show(decode(f,off));
+}
+
+// mode: switches on 3 frames in a row with a clear current, and the average restarts
+function detect(I){
+  const r=I<-1.5?'dis':I>1.5?'chg':'idle';
+  if(r===cand)candN++;else{cand=r;candN=1}
+  if(!mode||(r!==mode&&candN>=3)){const was=mode;if(mode)log('режим: '+mode+' → '+r);mode=r;Iavg=I;return was?[was,r]:null}
+  return null;
+}
+
+function session(d,now){
+  if(S.role==='rx')return sesShow(d,now);
+  if(demoT)return sesShow(d,now,{t:now-2.3*3600e3,rem:121,v:58.5});
+  if(mode==='dis'){if(!S.ses){S.ses={t:now,rem:d.rem,v:d.V,soc:d.soc};store()}}
+  else if(mode==='chg'&&S.ses){
+    const used=S.ses.rem-d.rem,kwh=Math.max(0,used)*(S.ses.v+d.V)/2/1000;
+    S.last={...S.ses,end:now,used,vEnd:d.V};
+    if(now-S.ses.t>10*60e3){S.jr.unshift({t:S.ses.t,end:now,used,kwh,soc:d.soc});S.jr=S.jr.slice(0,30)}
+    if(S.ses.rem>=S.fl-3&&d.rem<=S.rs+6){S.cap.unshift({t:now,ah:used});S.cap=S.cap.slice(0,20)}
+    S.ses=null;store();lists();
+  }
+  sesShow(d,now);
+}
+function sesShow(d,now,demo){
+  const s=demo||S.ses||S.last,live=!!(demo||S.ses);
+  if(!s){$('ses').textContent='—';return}
+  const used=live?s.rem-d.rem:s.used,end=live?now:s.end,h=(end-s.t)/3600e3,
+        kwh=Math.max(0,used)*((s.v+(live?d.V:s.vEnd))/2)/1000;
+  $('sesl').textContent=live?'За это отключение':'Прошлое отключение';
+  tw($('ses'),kwh,x=>fmt(x,1)+' кВт·ч');
+  $('sesx').textContent=hm(h)+' · '+fmt(Math.max(0,used),0)+' А·ч · в среднем '+(h>0.05?kw(kwh*1000/h):'—')+(live?' · с '+hhmm(new Date(s.t)):'');
+}
+
+function lists(){
+  $('jr').innerHTML=S.jr.length?S.jr.slice(0,8).map((j,n)=>'<div class="row" style="animation-delay:'+n*.06+'s"><div>'+ddm(j.t)+' · '+hhmm(new Date(j.t))+'–'+hhmm(new Date(j.end))+'<br><span>'+hm((j.end-j.t)/3600e3)+' · '+fmt(j.used,0)+' А·ч · до '+j.soc+' %</span></div><b>'+fmt(j.kwh,1)+' кВт·ч</b></div>').join(''):'<div class="empty">Отключения будут записываться сюда сами, пока страница подключена к батарее.</div>';
+  const c=S.cap;
+  $('hl').innerHTML='<div class="row"><div>Отдаёт за полный разряд<br><span>от полной до отключения инвертора</span></div><b>'+(c.length?fmt(c[0].ah,0)+' А·ч':'—')+'</b></div>'+
+    '<div class="row"><div>Проверка 9 декабря<br><span>точка отсчёта</span></div><b>113 А·ч</b></div>'+
+    (c.length>1?'<div class="row"><div>Первая запись здесь<br><span>'+ddm(c[c.length-1].t)+'</span></div><b>'+fmt(c[c.length-1].ah,0)+' А·ч</b></div>':'');
+  const days=Object.keys(S.cd).sort().slice(-14),mx=Math.max(30,...days.map(k=>S.cd[k].mv));
+  $('cdb').innerHTML=days.map((k,n)=>'<i style="height:'+(S.cd[k].mv/mx*100)+'%;animation-delay:'+n*.05+'s" title="'+k+': '+S.cd[k].mv+' мВ"></i>').join('');
+  const lk=days[days.length-1];
+  $('cdx').textContent=lk?'Последний день: '+S.cd[lk].mv+' мВ, больше всех отличается ячейка '+String(S.cd[lk].cell).padStart(2,'0')+'. Под нагрузкой разница растёт — это нормально, важно, чтобы она не росла от месяца к месяцу.':'Заполнится при работе под нагрузкой больше 10 А.';
+}
+
+function beep(){
+  try{navigator.vibrate?.([400,200,400,200,400])}catch(e){}
+  try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=0.2;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+0.6)}catch(e){}
+}
+
+const ICO={chg:'M13 2 4 14h7l-1 8 9-12h-7z',dis:'M3 11 12 4l9 7M6 9v11h12V9M10 20v-6h4v6',idle:'M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4'};
+function look(d){
+  const col={chg:['#3ddc84','#5aa2ff'],dis:['#ffb02e','#ff7a2e'],idle:['#9aa4ad','#cfd6dc']}[mode]||['#9aa4ad','#cfd6dc'];
+  const low=d.soc<20;
+  document.querySelector('.g1').setAttribute('stop-color',low?'#e8251a':col[0]);
+  document.querySelector('.g2').setAttribute('stop-color',low?'#ff6a3d':col[1]);
+  document.documentElement.style.setProperty('--glow',low?'#e8251a':col[0]);
+  $('icop').setAttribute('d',ICO[mode]||ICO.idle);$('ico').classList.toggle('chg',mode==='chg');
+}
+
+function flow(d,loadOut){
+  const set=(id,a,rev,p)=>{const e=$(id);e.classList.toggle('on',a);e.classList.toggle('rev',!!rev);if(p)e.style.animationDuration=Math.max(.25,Math.min(2,900/p))+'s'};
+  const gridOn=mode!=='dis';
+  $('iGrid').classList.toggle('off',!gridOn);$('tGrid').textContent=gridOn?'сеть':'сети нет';
+  const pb=Math.abs(d.I*d.V);
+  set('fGrid',gridOn,false,mode==='chg'?pb+S.ld:S.ld);set('fHouse',true,false,mode==='dis'?loadOut:S.ld);
+  set('fBat',mode!=='idle',mode==='dis',pb);
+  const bc=mode==='dis'?'var(--amb)':'var(--grn)';$('fBat').style.stroke=bc;$('fBat').style.color=bc;
+  $('wHouse').textContent=mode==='dis'?kw(loadOut):'';
+  $('wBat').textContent=mode==='dis'?'отдаёт '+kw(pb):mode==='chg'?'берёт '+kw(pb):'в покое';
+  $('wBat2').textContent=fmt(d.I,1)+' А · '+d.soc+' %';
+  $('flowl').textContent=mode==='dis'?'Света нет — дом питается от батареи':mode==='chg'?'Свет есть — дом от сети, батарея заряжается':'Свет есть — дом от сети, батарея в покое';
+  $('lev').style.transform='translateY('+(66*(1-Math.min(100,d.soc)/100))+'px)';
+  $('wave').setAttribute('fill',d.soc<20?'var(--red)':mode==='dis'?'var(--amb)':'var(--grn)');
+  $('wave').classList.toggle('fast',mode==='chg');$('bolt').classList.toggle('on',mode==='chg');
+}
+
+function alarms(d,h){
+  const a=[];
+  if(mode==='dis'&&h*60<=S.am)a.push('До отключения инвертора ~'+hm(h)+'. Выключите мощные приборы.');
+  const tmin=Math.min(d.t1,d.t2),tb=Math.max(d.t1,d.t2);
+  if(mode==='chg'&&tmin<5)a.push('Батарея холодная ('+fmt(tmin,0)+' °C) — заряжать литий на холоде нельзя.');
+  if(tb>45||d.mos>65)a.push('Высокая температура: батарея '+fmt(tb,0)+' °C, ключи BMS '+fmt(d.mos,0)+' °C.');
+  if(mode==='dis'&&-Iavg>S.im*0.9)a.push('Ток близко к пределу батареи — выключите что-нибудь мощное.');
+  const key=a.map(x=>x.slice(0,12)).join('|');
+  if(a.length){$('alarm').style.display='block';$('alx').textContent=a.join(' ');if(key!==alertKey){alertKey=key;beep();ntfy('Внимание: батарея',a.join(' '),a[0].startsWith('До отключения')?5:4,'warning')}}
+  else{$('alarm').style.display='none';alertKey=''}
+}
+
+function show(d,quiet){
+  D=d;const now=Date.now();
+  let tr=null;
+  if(!quiet){
+    tr=detect(d.I);
+    const dt=lastT?(now-lastT)/1000:0;lastT=now;
+    Iavg=Iavg===null?d.I:Iavg+(d.I-Iavg)*(1-Math.exp(-dt/90));
+    const m=Math.floor(now/60e3);
+    if(acc.m&&m!==acc.m&&acc.n){H.push({t:acc.m*60e3,w:acc.s/acc.n,soc:d.soc});H=H.filter(p=>now-p.t<4*3600e3);if(!demoT)try{localStorage.setItem('jkhist',JSON.stringify(H))}catch(e){};acc={s:0,n:0,m};draw()}
+    if(!acc.m)acc.m=m;acc.s+=-d.I*d.V;acc.n++;
+  }
+  const Ib=mode==='dis'?Math.max(0.5,-Iavg):mode==='chg'?Math.max(0.5,Iavg):0;
+  const usable=Math.max(0,d.rem-S.rs),limW=S.im*d.V*EFF;
+  $('ring').setAttribute('stroke-dasharray',(C*Math.min(100,d.soc)/100).toFixed(1)+' '+C.toFixed(1));
+  $('knob').style.transform='rotate('+(3.6*Math.min(100,d.soc))+'deg)';
+  look(d);
+  $('socx').textContent='заряд '+d.soc+' % · '+fmt(d.rem,1)+' А·ч';
+  tw($('v'),d.V,x=>fmt(x,2)+' В');$('i').textContent=fmt(d.I,1)+' А';$('rem').textContent=fmt(usable,0)+' А·ч';
+  $('lim').textContent='~'+kw(limW);
+  const tm=$('time');tm.className='big';
+  let loadOut=0,h=Infinity,bt2='';
+  if(mode==='dis'){
+    h=usable/Ib;loadOut=Ib*d.V*EFF;
+    $('mode').textContent='до отключения инвертора';tm.textContent=hm(h);if(h<0.5)tm.className='big low';
+    $('when').textContent='примерно в '+clock(h);bt2='до отключения · в '+clock(h);
+    $('ldl').textContent='Нагрузка сейчас (от батареи)';tw($('load'),loadOut,kw);
+  }else{
+    const hf=mode==='chg'?Math.max(0,S.fl-d.rem)/Ib:0,ho=usable/(S.ld/(EFF*d.V));
+    if(mode==='chg'){
+      $('mode').textContent='зарядка · до полной';tm.textContent=d.rem>=S.fl-1?'полная':hm(hf);
+      $('when').textContent=d.rem>=S.fl-1?'дозарядка малым током':'примерно в '+clock(hf)+' · '+fmt(Ib,0)+' А';bt2='зарядка · до полной';
+    }else{
+      $('mode').textContent='если отключат свет';tm.textContent=hm(ho);$('when').textContent='при нагрузке '+kw(S.ld);bt2='хватит, если отключат свет';
+    }
+    $('ldl').textContent='Дом питается от сети';$('load').textContent=mode==='chg'?'+'+kw(Ib*d.V)+' в батарею':'батарея в покое';$('load')._v=undefined;
+  }
+  const addW=Math.max(0,limW-loadOut);
+  $('addw').textContent=kw(addW);
+  $('mUse').style.width=Math.min(100,loadOut/limW*100)+'%';$('mFree').style.width=Math.min(100,addW/limW*100)+'%';
+  $('bTime').textContent=tm.textContent;$('bTime').className=h<0.5?'low':'';$('bSub').textContent=bt2;
+  $('board').classList.toggle('dis',mode==='dis');
+  $('bSoc').firstChild.textContent=d.soc+' %';$('bLoad').firstChild.textContent=mode==='dis'?kw(loadOut):'сеть';
+  flow(d,loadOut);session(d,now);whatif();sched();alarms(d,h);
+  const live=d.cells.map((x,k)=>[x,k]).filter(c=>c[0]>0.5);
+  const mn=Math.min(...live.map(c=>c[0])),mx=Math.max(...live.map(c=>c[0]));
+  const g=$('grid');
+  if(g.children.length!==live.length)g.innerHTML=live.map(([,k])=>'<div class="c"><u></u><small>'+String(k+1).padStart(2,'0')+'</small><b></b></div>').join('');
+  live.forEach(([x],n)=>{const c=g.children[n];c.className='c'+(x===mn&&mn!==mx?' mn':x===mx&&mn!==mx?' mx':'');c.querySelector('u').style.height=Math.max(4,Math.min(100,(x-3.2)/0.7*100))+'%';c.querySelector('b').textContent=x.toFixed(3)});
+  const dmv=Math.round((mx-mn)*1000);
+  $('dl').textContent=dmv+' мВ';$('av').textContent=d.avg.toFixed(3)+' В';
+  $('t1').textContent=fmt(d.t1,1)+' °C';$('t2').textContent=fmt(d.t2,1)+' °C';$('tm').textContent=fmt(d.mos,1)+' °C';
+  $('bl').textContent=fmt(d.bal,2)+' А';$('cy').textContent=d.cyc;
+  if(!demoT&&S.role!=='rx'&&Math.abs(d.I)>=10){const k=dkey(0),cell=live.reduce((a,c)=>Math.abs(c[0]-d.avg)>Math.abs(a[0]-d.avg)?c:a)[1]+1;
+    if(!S.cd[k]||dmv>S.cd[k].mv){S.cd[k]={mv:dmv,cell};const ks=Object.keys(S.cd).sort();while(ks.length>30)delete S.cd[ks.shift()];store();lists()}}
+  if(!quiet&&!demoT)status(S.role==='tx'&&mq?.connected?'на связи · передаю':'на связи','on');
+  if(!quiet&&!demoT&&S.role==='tx'){txSend(d,now);if(tr)txEvent(tr,d,h)}
+}
+const refresh=()=>{if(D)show(D,true);else sched()};
+
+function whatif(){
+  const extra=[...on].reduce((a,k)=>a+AP[k][1],0)+(+$('xw').value);
+  const w=$('wires');w.className='';
+  if(!D||!extra){w.innerHTML=D?'Выберите приборы — покажу, до скольки хватит батареи':'Подключите батарею, затем выберите приборы';return}
+  const base=mode==='dis'?Math.max(0.5,-Iavg):S.ld/(EFF*D.V),I=base+extra/(EFF*D.V),h=Math.max(0,D.rem-S.rs)/I,tot=I*D.V*EFF;
+  if(I>S.im){w.className='bad';w.innerHTML='Слишком много: '+kw(tot)+' — больше безопасного предела батареи<small>BMS может отключить батарею. Включайте эти приборы по очереди.</small>';return}
+  w.innerHTML='Вместе '+kw(tot)+': хватит на '+hm(h)+', до ~'+clock(h)+'<small>'+(mode==='dis'?'без них — '+hm(Math.max(0,D.rem-S.rs)/base):'если отключат свет: обычная нагрузка '+kw(S.ld)+' плюс выбранное')+'</small>';
+}
+
+function draw(){
+  const svg=$('chart'),W=svg.clientWidth||600,Ht=180,pl=62,pr=46,pb=20,pt=10;
+  svg.setAttribute('viewBox','0 0 '+W+' '+Ht);
+  if(H.length<2){svg.innerHTML='<text x="'+W/2+'" y="90" text-anchor="middle" fill="var(--mute)" font-size="14">график появится через пару минут после подключения</text>';return}
+  const t1=Date.now(),t0=t1-4*3600e3,mx=Math.max(500,...H.map(p=>p.w)),mn=Math.min(0,...H.map(p=>p.w));
+  const X=t=>pl+(t-t0)/(t1-t0)*(W-pl-pr),Y=w=>pt+(mx-w)/(mx-mn)*(Ht-pt-pb),Ys=s=>pt+(100-s)/100*(Ht-pt-pb);
+  let s='<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--amb)" stop-opacity=".45"/><stop offset="1" stop-color="var(--amb)" stop-opacity="0"/></linearGradient></defs><line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="var(--line)"/>';
+  for(const w of [mx,mn].filter(x=>x))s+='<text x="'+(pl-6)+'" y="'+(Y(w)+4)+'" text-anchor="end" fill="var(--mute)" font-size="12">'+(w<0?'−':'')+kw(Math.abs(w))+'</text>';
+  s+='<text x="'+(W-pr+4)+'" y="'+(Ys(100)+4)+'" fill="var(--grn)" font-size="12">100%</text><text x="'+(W-pr+4)+'" y="'+(Ys(0))+'" fill="var(--grn)" font-size="12">0%</text>';
+  for(let k=0;k<=4;k++){const t=t0+k*3600e3;s+='<text x="'+X(t)+'" y="'+(Ht-4)+'" text-anchor="'+(k==4?'end':k==0?'start':'middle')+'" fill="var(--mute)" font-size="12">'+hhmm(new Date(t))+'</text>'}
+  let seg=[],segs=[];
+  H.forEach((p,k)=>{if(k&&p.t-H[k-1].t>5*60e3){segs.push(seg);seg=[]}seg.push(p)});segs.push(seg);
+  for(const sg of segs){if(sg.length<2)continue;
+    const d=sg.map((p,k)=>(k?'L':'M')+X(p.t).toFixed(1)+' '+Y(p.w).toFixed(1)).join(''),ds=sg.map((p,k)=>(k?'L':'M')+X(p.t).toFixed(1)+' '+Ys(p.soc).toFixed(1)).join('');
+    s+='<path class="ar" d="'+d+'L'+X(sg[sg.length-1].t).toFixed(1)+' '+Y(0)+'L'+X(sg[0].t).toFixed(1)+' '+Y(0)+'Z" fill="url(#cg)"/><path class="ln" d="'+d+'" fill="none" stroke="var(--amb)" stroke-width="2"/><path class="ln" d="'+ds+'" fill="none" stroke="var(--grn)" stroke-width="2.5"/>'}
+  svg.innerHTML=s;
+}
+const ro=new ResizeObserver(draw);ro.observe($('chart'));
+
+async function connect(){
+  status('подключение…','wait');
+  const srv=await dev.gatt.connect();
+  const s=await srv.getPrimaryService(SVC);
+  chr=await s.getCharacteristic(CHR);
+  await chr.startNotifications();
+  chr.addEventListener('characteristicvaluechanged',onData);
+  buf=[];log('подключено к '+(dev.name||dev.id));
+  await send(0x97);
+  setTimeout(()=>{if(!frames)send(0x96)},800);
+}
+
+function stopDemo(){if(!demoT)return;clearInterval(demoT);demoT=null;demoSch=null;tlSig='';$('demob').style.display='none';$('demo').textContent='Пример';
+  try{H=JSON.parse(localStorage.getItem('jkhist')||'[]')}catch(e){H=[]}D=null;Iavg=null;mode='';lastT=0;acc={s:0,n:0,m:0};draw();sched();lists();status('не подключено')}
+
+function attach(d){
+  dev=d;want=true;$('btn').textContent='Отключить';
+  if(!d._jk){d._jk=1;d.addEventListener('gattserverdisconnected',()=>{
+    log('связь потеряна');status('переподключение…','wait');
+    if(want)setTimeout(()=>connect().catch(e=>{log('ошибка: '+e.message);waitAdv()}),2000);
+  })}
+}
+// wait until the battery is heard again (out of range, BMS asleep), then connect
+async function waitAdv(){
+  if(!want||!dev?.watchAdvertisements)return setTimeout(()=>want&&!dev?.gatt?.connected&&connect().catch(()=>waitAdv()),8000);
+  try{
+    const ab=new AbortController();
+    dev.addEventListener('advertisementreceived',()=>{ab.abort();connect().catch(e=>{log('ошибка: '+e.message);setTimeout(waitAdv,5000)})},{once:true});
+    await dev.watchAdvertisements({signal:ab.signal});status('жду батарею…','wait');
+  }catch(e){log('поиск: '+e.message);setTimeout(()=>want&&connect().catch(()=>waitAdv()),8000)}
+}
+async function auto(){
+  if(!bt)return;
+  if(!bt.getDevices){log('автоподключение: браузер не умеет getDevices');$('autoh').style.display='block';return}
+  let list=[];try{list=await bt.getDevices()}catch(e){log('getDevices: '+e.message)}
+  log('запомненные устройства: '+(list.map(d=>d.name||d.id).join(', ')||'нет'));
+  const d=list.find(x=>x.id===S.devId)||list.find(x=>x.name&&x.name===S.devName);
+  if(!d){if(S.devId)$('autoh').style.display='block';return}
+  attach(d);
+  try{await connect()}catch(e){log('автоподключение: '+e.message);waitAdv()}
+}
+
+$('btn').onclick=async()=>{
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  stopDemo();
+  if(want){want=false;try{dev.gatt.disconnect()}catch(e){};$('btn').textContent='Подключить';status('отключено');return}
+  if(!bt){log('нет navigator.bluetooth');return}
+  try{
+    const d=await bt.requestDevice({acceptAllDevices:true,optionalServices:[SVC]});
+    S.devId=d.id;S.devName=d.name||'';store();
+    attach(d);
+    await connect();
+  }catch(e){
+    log('ошибка: '+e.name+' '+e.message);status('не подключено');
+    if(e.name==='SecurityError'||/policy|frame|feature|disallowed/i.test(e.message))noBt('Окно с этой страницей запрещает Bluetooth. Откройте страницу как приложение или файлом в Chrome.');
+  }
+};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&want&&dev&&!dev.gatt.connected)connect().catch(()=>waitAdv())});
+
+// demo: 30 s of a power cut, then the grid comes back
+$('demo').onclick=()=>{
+  if(demoT){stopDemo();return}
+  if(want)return;
+  $('demob').style.display='block';$('demo').textContent='Стоп';
+  const now=Date.now();H=[];
+  for(let k=200;k>0;k--){const t=Math.floor((now-k*60e3)/60e3)*60e3,dis=k<=140;H.push({t,w:dis?750+250*Math.sin(k/8):-1550,soc:dis?Math.round(47+k*0.34):Math.round(20+(200-k)*1.25)})}
+  draw();
+  demoSch=[[[420,660],[1050,1290]],[[0,240],[660,900]]];tlSig='';
+  let rem=62,tick=0;Iavg=null;lastT=0;mode='';
+  const step=()=>{tick++;const cyc=tick%60,I=cyc<30?-(13.5+4*Math.sin(tick/5)):28.5,V=51.2+rem/100*3.5+(I>0?0.8:0);rem=Math.min(121,Math.max(10,rem+I/3600*30));
+    const cells=Array.from({length:32},(_,k)=>k<15?(V/15+(k==8?-0.007*Math.sign(-I):0.002*(k%3))):0);
+    show({cells,avg:V/15,mos:24.1,V,I,t1:19.6,t2:19.1,bal:0.61,soc:Math.round(rem/130*100),rem,nom:130,cyc:22});status('пример: '+(cyc<30?'света нет':'свет дали'),'wait')};
+  demoT=setInterval(step,1000);step();
+};
+
+setInterval(()=>{
+  if(!want||!chr)return;
+  if(Date.now()-last>6000){send(0x96);if(last)status('нет данных, повтор…','wait')}
+},3000);
+setInterval(()=>{if(!D)sched()},30000);
+
+$('tab').onclick=()=>{$('board').classList.add('on');try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}};
+$('board').onclick=()=>{$('board').classList.remove('on');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}};
+
+let lock=null;
+$('wk').onchange=async e=>{
+  try{if(e.target.checked)lock=await navigator.wakeLock.request('screen');else{await lock?.release();lock=null}}
+  catch(err){e.target.checked=false;log('экран: '+err.message)}
+};
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&$('wk').checked&&(!lock||lock.released)){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}});
+
+// installable app
+let ip=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('inst').style.display='block'});
+$('inst').onclick=async()=>{if(!ip)return;ip.prompt();try{await ip.userChoice}catch(e){}ip=null;$('inst').style.display='none'};
+if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window.self){navigator.serviceWorker.register('sw.js').catch(e=>log('sw: '+e.message))}
+
+// ---------- remote access: MQTT relay + ntfy notifications ----------
+let mq=null,txN=0,txT=0,txH=0,rxLast=0,lostSent=false;
+const T=k=>'jkmon/'+S.key+'/'+k;
+const SRV='wss://broker.hivemq.com:8884/mqtt';
+$('srv').value=S.srv||SRV;$('srv').onchange=()=>{S.srv=$('srv').value.trim()||SRV;store();if(mq){mq.end(true);mq=null;if(S.role)startRole()}};
+const rmsg=(t,bad)=>{$('rmsg').textContent=t||'';$('rmsg').className=bad?'bad':''};
+const newKey=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=new Uint8Array(16);crypto.getRandomValues(r);return[...r].map(x=>a[x%a.length]).join('')};
+const pretty=k=>k.replace(/(.{4})/g,'$1 ').trim();
+function loadMq(){return window.mqtt?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='mqtt.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('не загрузился mqtt.min.js'));document.head.appendChild(sc)})}
+async function mqStart(){
+  try{await loadMq()}catch(e){rmsg('Удалённый доступ работает только в установленном приложении (с GitHub), не внутри Claude.',true);throw e}
+  if(mq)return mq;
+  mq=mqtt.connect(S.srv||SRV,{clientId:'jk'+newKey().slice(0,10),reconnectPeriod:4000,connectTimeout:10000,clean:true});
+  mq.on('connect',()=>{log('сервер-посредник: подключено');rmsg('');
+    if(S.role==='rx')mq.subscribe(['now','h','s'].map(T));
+    if(S.role==='tx')mq.subscribe(T('cmd'));
+    ui()});
+  mq.on('reconnect',()=>log('сервер-посредник: переподключение'));
+  mq.on('error',e=>{log('сервер-посредник: '+e.message);rmsg('Не удаётся связаться с сервером-посредником. Проверьте интернет или смените сервер ниже.',true)});
+  mq.on('close',()=>ui());
+  mq.on('message',onMsg);
+  return mq;
+}
+function txSend(d,now){
+  if(!mq?.connected||now-txT<5000)return;txT=now;txN++;
+  const live=d.cells.filter(x=>x>0.5);
+  mq.publish(T('now'),JSON.stringify({t:now,d:{...d,cells:live},mode,Iavg,cfg:{rs:S.rs,fl:S.fl,ld:S.ld,im:S.im,am:S.am,q:S.q},ses:S.ses,last:S.last,sch:S.sch}),{retain:true});
+  if(now-txH>60e3){txH=now;mq.publish(T('h'),JSON.stringify(H),{retain:true});mq.publish(T('s'),JSON.stringify({jr:S.jr,cap:S.cap,cd:S.cd}),{retain:true})}
+  ui();
+}
+function onMsg(topic,buf){
+  let m;try{m=JSON.parse(new TextDecoder().decode(buf))}catch(e){return}
+  const k=topic.split('/').pop();
+  if(S.role==='tx'&&k==='cmd'&&m.sch){S.sch={...S.sch,...m.sch};store();loadSch();tlSig='';sched();log('график получен с телефона просмотра');return}
+  if(S.role!=='rx')return;
+  if(k==='h'&&Array.isArray(m)){H=m;draw();return}
+  if(k==='s'){S.jr=m.jr||[];S.cap=m.cap||[];S.cd=m.cd||{};lists();return}
+  if(k==='now'&&m.d){
+    rxLast=m.t;mode=m.mode;Iavg=m.Iavg;Object.assign(S,m.cfg||{});S.ses=m.ses;S.last=m.last;
+    if(m.sch&&document.activeElement!==$('s0')&&document.activeElement!==$('s1')){S.sch=m.sch;loadSch();tlSig=''}
+    $('qn').textContent=S.q;show(m.d,true);ui();
+  }
+}
+function ntfy(title,message,priority=3,tag=''){
+  if(S.role!=='tx'||!S.nt||!S.key)return;
+  fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:'jkmon-'+S.key,title,message,priority,tags:tag?[tag]:[]})}).catch(e=>log('ntfy: '+e.message));
+}
+function txEvent([a,b],d,h){
+  if(b==='dis')ntfy('Свет пропал','Батарея '+d.soc+' %, хватит примерно до '+clock(h)+'.',4,'electric_plug');
+  else if(a==='dis'){const s=S.last;ntfy('Свет дали','Батарея '+d.soc+' %'+(s?', за отключение ушло '+fmt(Math.max(0,s.used),0)+' А·ч':'')+'.',3,'bulb')}
+}
+function ui(){
+  const tx=S.role==='tx',rx=S.role==='rx',ok=!!mq?.connected;
+  $('pTx').style.display=tx?'block':'none';$('pRx').style.display=rx?'block':'none';
+  $('rTx').style.display=rx?'none':'';$('rRx').style.display=tx?'none':'';
+  $('btn').style.display=rx?'none':'';$('demo').style.display=rx?'none':'';
+  if(tx){$('txKey').textContent=pretty(S.key);$('txTopic').textContent='jkmon-'+S.key;$('txNt').checked=!!S.nt;
+    $('txSt').textContent=!ok?'нет связи с сервером-посредником…':!want?'передатчик включён · подключите батарею кнопкой вверху':'передаю · отправлено '+txN+(txT?' · последнее в '+hhmm(new Date(txT)):'');
+    $('txLive').classList.toggle('old',!ok||!want)}
+  if(rx){const age=rxLast?(Date.now()-rxLast)/1000:null;$('rxLive').style.display='inline-flex';
+    $('rxSt').textContent=!ok?'соединяюсь с сервером…':!rxLast?'жду данные от телефона у батареи…':age<30?'вживую · данные '+Math.round(age)+' с назад':'передатчик молчит с '+hhmm(new Date(rxLast));
+    $('rxLive').classList.toggle('old',!ok||!rxLast||age>=30);
+    status(!rxLast?'удалённо: ждём данные':age<30?'удалённо · вживую':'удалённо · данные от '+hhmm(new Date(rxLast)),!rxLast||age>=30?'wait':'on')}
+}
+async function startRole(){ui();try{await mqStart()}catch(e){log(e.message)}ui()}
+$('rTx').onclick=async()=>{
+  if(S.role==='tx')return;S.role='tx';S.key=S.key||newKey();S.nt=S.nt??true;store();
+  if(!$('wk').checked){$('wk').checked=true;$('wk').onchange({target:$('wk')})}
+  startRole();
+};
+$('rRx').onclick=()=>{$('pRx').style.display='block';$('rxKey').focus()};
+$('rxGo').onclick=()=>{
+  const v=$('rxKey').value.trim(),m=v.match(/#v-([a-z0-9]{8,})/i),k=(m?m[1]:v).replace(/\s+/g,'').toLowerCase();
+  if(k.length<8){rmsg('Введите ключ — 16 букв и цифр с телефона у батареи.',true);return}
+  stopDemo();if(want){want=false;try{dev.gatt.disconnect()}catch(e){}}
+  S.role='rx';S.key=k;store();if(mq){mq.end(true);mq=null}rxLast=0;startRole();
+};
+$('rxOff').onclick=$('txOff').onclick=()=>{S.role='';store();if(mq){mq.end(true);mq=null}rmsg('');ui();status(want?'на связи':'не подключено',want?'on':'')};
+$('txCopy').onclick=()=>{const u=location.origin+location.pathname+'#v-'+S.key;navigator.clipboard?.writeText(u).then(()=>rmsg('Ссылка скопирована — отправьте её себе и откройте в установленном приложении или в Chrome.')).catch(()=>rmsg('Ссылка: '+u))};
+$('txTest').onclick=()=>{const was=S.nt;S.nt=true;ntfy('Проверка','Уведомления от батареи работают.',3,'white_check_mark');S.nt=was;rmsg('Отправлено. Если не пришло — проверьте подписку на тему в ntfy.')};
+$('txNt').onchange=e=>{S.nt=e.target.checked;store()};
+setInterval(()=>{
+  if(S.role)ui();
+  if(S.role==='tx'&&want){if(last&&Date.now()-last>120e3&&!lostSent){lostSent=true;ntfy('Нет связи с батареей','Телефон у батареи не получает данные больше 2 минут.',4,'warning')}else if(Date.now()-last<10e3)lostSent=false}
+},5000);
+const hv=location.hash.match(/^#v-([a-z0-9]{8,})$/i);
+if(hv){$('rxKey').value=hv[1];$('rxGo').onclick()}else if(S.role)startRole();
+
+sched();lists();draw();if(S.role!=='rx')auto();
+}
+</script>
+</body>
+</html>
