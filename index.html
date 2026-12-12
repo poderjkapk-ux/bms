@@ -217,12 +217,13 @@ header h1{font-size:26px;flex:1}
 .ed label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
 textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:10px 12px;resize:vertical}
 .hint{font-size:13px;color:var(--mute);margin-top:8px}
-#schSrc{margin-top:6px}.srcb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.srcb .ck{display:flex;gap:8px;align-items:center;flex:1 1 200px;font-size:15px}.srcb .ck input{width:20px;height:20px;accent-color:var(--acc,#2bb3a3)}.srcb .b2{min-height:40px}
+#schSrc{margin-top:6px}#plan{margin-top:6px;font-size:15px;color:var(--mut,#7a8590)}#plan:empty{display:none}#plan b{color:var(--ink)}.srcb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.srcb .ck{display:flex;gap:8px;align-items:center;flex:1 1 200px;font-size:15px}.srcb .ck input{width:20px;height:20px;accent-color:var(--acc,#2bb3a3)}.srcb .b2{min-height:40px}
 </style>
 <section class="card sch">
   <div class="shd"><h2>Отключения · очередь <span id="qn">3.2</span></h2><span class="lbl"><span style="color:var(--red)">■</span> без света · <span style="color:var(--grn)">■</span> свет есть · черта — сейчас</span></div>
   <div id="cd">Вставьте график ниже</div>
   <div id="verd"></div>
+  <div id="plan"></div>
   <div class="day"><div class="lbl" id="d0l">Сегодня</div><div class="tl" id="tl0"></div><div class="ticks"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
   <div class="day"><div class="lbl" id="d1l">Завтра</div><div class="tl" id="tl1"></div><div class="ticks"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
   <div class="ed">
@@ -415,7 +416,7 @@ pre{font-size:13px;white-space:pre-wrap;background:var(--bg);border-radius:12px;
   <div class="acts" style="margin-top:8px"><button class="ghost" id="bkS">Скачать копию</button><button class="ghost" id="bkC">Скопировать</button><label class="ghost bkl" for="bkF">Восстановить из файла</label><input type="file" id="bkF" accept=".json,application/json" hidden></div>
   <div class="hint" id="bkM"></div>
 </section>
-<p class="note">Время считается по средней нагрузке за ~2 минуты, до отключения инвертора на 48 В. Пароль BMS не нужен — страница только читает данные. Перед подключением закройте приложение JK BMS: батарея держит одно подключение. Журнал и график хранятся только на этом телефоне. <b>Версия 24</b>.</p>
+<p class="note">Время считается по средней нагрузке за ~2 минуты, до отключения инвертора на 48 В. Пароль BMS не нужен — страница только читает данные. Перед подключением закройте приложение JK BMS: батарея держит одно подключение. Журнал и график хранятся только на этом телефоне. <b>Версия 25</b>.</p>
 <section id="msgs">
 <div class="bar" id="demob">Сейчас показан пример с придуманными цифрами — это не ваша батарея. Нажмите «Подключить», чтобы увидеть настоящие данные.</div>
 <div class="bar" id="nobt"><b>Bluetooth в этом окне недоступен</b><span id="nobtx"></span></div>
@@ -597,7 +598,7 @@ body.low #sky i:nth-child(1){background:radial-gradient(closest-side,color-mix(i
 <script>
 {
 const $=id=>document.getElementById(id);
-const VER=24,EFF=0.9,C=2*Math.PI*86;
+const VER=25,EFF=0.9,C=2*Math.PI*86;
 // VD: average pack voltage over a full discharge, measured 9 Dec (6.2 kWh / 113 Ah = 54.9 V)
 const VD=55;
 const ldU=()=>S.ldMan?S.ld:(S.ldL||S.ld);
@@ -731,8 +732,30 @@ const win=o=>demoSch&&!(S.sch[dkey(o)])?demoSch[o]:parse(S.sch[dkey(o)]);
 const mmTxt=m=>m>=1440?'24:00':String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 let tlSig='';
 
+// is there grid power right now? judged by the battery: discharging = no light, charging or resting = light
+const fresh=()=>!!D&&(demoT||(S.role==='rx'?rxLast&&Date.now()-rxLast<60e3:Date.now()-last<60e3));
+const gridNow=()=>!fresh()?null:mode==='dis'?false:mode==='chg'||mode==='idle'?true:null;
+// charge after h hours at current I: constant current, then the last 15 А·ч taper off (time constant 0.5 h) — same model as chgH
+const chgAt=(h,I)=>{if(!D)return 0;if(!(I>0))return D.rem;const q=Math.max(0,S.fl-D.rem);if(q<=15)return S.fl-q*Math.exp(-h/0.5);const t=(q-15)/I;return h<=t?D.rem+I*h:S.fl-15*Math.exp(-(h-t)/0.5)};
+const pct=r=>D&&D.nom>0?Math.min(100,Math.round(r/D.nom*100)):null;
+// charging plan until the next scheduled outage (min = minutes from now, or null)
+function chgPlan(min){
+  if(!D||gridNow()!==true)return'';
+  const q=Math.max(0,S.fl-D.rem),I=mode==='chg'&&Iavg>1?Iavg:0,tail=0.5*Math.log(15);
+  if(q<=1)return min!=null?'Батарея полная — к отключению готова.':'';
+  if(min==null)return I?'До полной ~'+hm(chgH(q,I))+', примерно к '+clock(chgH(q,I))+'.':'';
+  const h=min/60;
+  if(I){const need=chgH(q,I);if(need<=h)return'Успеет зарядиться полностью — примерно к '+clock(need)+' (ток '+fmt(I,0)+' А).';
+    const at=chgAt(h,I);
+    let t='К отключению будет ~'+pct(at)+' % (ток '+fmt(I,0)+' А).';
+    const Ir=h>tail?(q-15)/(h-tail):Infinity;
+    if(Ir<=40&&Ir>I+2)t+=' Чтобы успеть полностью, нужен ток заряда <b>'+Math.ceil(Ir/5)*5+' А</b> (пункт 11 инвертора).';
+    else if(Ir>40&&I<38)t+=' На 40 А (пункт 11) будет ~'+pct(chgAt(h,40))+' %.';
+    return t}
+  return'Батарея не заряжается: '+(D.rem<S.fl-5?'проверьте, что инвертор заряжает от сети.':'почти полная.')}
 function sched(){
   if(schDay!==dkey(0)){schDay=dkey(0);loadSch()}
+  $('plan').innerHTML='';
   const now=new Date(),nm=now.getHours()*60+now.getMinutes()+now.getSeconds()/60,W0=win(0),W1=win(1);
   $('d0l').textContent='Сегодня, '+ddm(now);$('d1l').textContent='Завтра, '+ddm(Date.now()+864e5);
   const sig=JSON.stringify([W0,W1]);
@@ -745,7 +768,17 @@ function sched(){
   const cur=W0.find(([a,b])=>nm>=a&&nm<b);
   let next=W0.find(([a])=>a>nm),nextDay=0;
   if(!next&&W1.length){next=W1[0];nextDay=1}
-  const I=D?(mode==='dis'?-Iavg:ldU()/(EFF*vRest(D))):null,usable=D?Math.max(0,D.rem-S.rs):null;
+  const I=D?(mode==='dis'?-Iavg:ldU()/(EFF*vRest(D))):null,usable=D?Math.max(0,D.rem-S.rs):null,g=gridNow();
+  if(cur&&g===true){
+    let end=cur[1];if(end===1440&&W1.length&&W1[0][0]===0)end=1440+W1[0][1];
+    let nx=next,nd=nextDay;if(nx&&nd&&cur[1]===1440&&nx[0]===0){nx=W1[1];}
+    cd.textContent='Свет дали раньше графика · по графику не было бы до '+mmTxt(end%1440||1440);
+    vd.className='ok';vd.textContent=nx?'Следующее отключение по графику — '+(nd?'завтра ':'')+'в '+mmTxt(nx[0])+', через '+hm((nd*1440+nx[0]-nm)/60)+'. Пока есть свет, батарея заряжается.':'Пока есть свет, батарея заряжается. Свет могут снова выключить до конца окна по графику.';
+    $('plan').innerHTML=chgPlan(nx?nd*1440+nx[0]-nm:null);return}
+  if(!cur&&g===false){
+    cd.textContent='Света нет вне графика'+(next?' · по графику отключение '+(nextDay?'завтра ':'')+'в '+mmTxt(next[0]):' · по графику свет должен быть');
+    if(I>0.05){const have=usable/I;vd.className=have<2?'bad':'ok';vd.textContent='Батареи при текущей нагрузке хватит на ~'+hm(have)+', примерно до '+clock(have)+'.'}
+    return}
   if(cur){
     let end=cur[1];if(end===1440&&W1.length&&W1[0][0]===0)end=1440+W1[0][1];
     const h=(end-nm)/60;cd.textContent='Света нет до '+mmTxt(end%1440||1440)+' · ещё '+hm(h);
@@ -756,11 +789,12 @@ function sched(){
   }else if(next){
     const ta=nextDay*1440+next[0],dur=(next[1]-next[0])/60,h=(ta-nm)/60;
     cd.textContent='Отключение '+(nextDay?'завтра ':'')+'в '+mmTxt(next[0])+' · через '+hm(h)+' · на '+hm(dur);
-    if(D){const rs=Math.min(S.fl,D.rem+(mode==='chg'?Iavg*h:0)),u=Math.max(0,rs-S.rs),need=dur*ldU()/(EFF*VD);
+    if(D){const rs=mode==='chg'?chgAt(h,Iavg):D.rem,u=Math.max(0,rs-S.rs),need=dur*ldU()/(EFF*VD);
       if(u>=need){vd.className='ok';vd.textContent='К началу будет ~'+fmt(rs,0)+' А·ч — при '+kw(ldU())+' хватит с запасом ~'+hm(u/(ldU()/(EFF*VD))-dur)}
-      else{vd.className='bad';vd.textContent='При '+kw(ldU())+' не хватит. Держите нагрузку до '+kw(u/dur*VD*EFF)}}
+      else{vd.className='bad';vd.textContent='При '+kw(ldU())+' не хватит. Держите нагрузку до '+kw(u/dur*VD*EFF)}
+      $('plan').innerHTML=chgPlan(ta-nm)}
     else vd.textContent='Подключите батарею — посчитаю, хватит ли её';
-  }else cd.textContent='Больше отключений по графику нет';
+  }else{cd.textContent='Больше отключений по графику нет';$('plan').innerHTML=chgPlan(null)}
 }
 
 // bluetooth
@@ -1036,12 +1070,14 @@ function draw(){
 }
 const ro=new ResizeObserver(draw);ro.observe($('chart'));
 
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const withTO=(p,ms,what)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error(what+': нет ответа '+ms/1000+' с')),ms))]);
 async function connect(){
   status('подключение…','wait');
-  const srv=await dev.gatt.connect();
-  const s=await srv.getPrimaryService(SVC);
-  chr=await s.getCharacteristic(CHR);
-  await chr.startNotifications();
+  const srv=await withTO(dev.gatt.connect(),15e3,'подключение');
+  const s=await withTO(srv.getPrimaryService(SVC),8e3,'сервис');
+  chr=await withTO(s.getCharacteristic(CHR),8e3,'характеристика');
+  await withTO(chr.startNotifications(),8e3,'уведомления');
   chr.addEventListener('characteristicvaluechanged',onData);
   buf=[];log('подключено к '+(dev.name||dev.id));
   await send(0x97);
@@ -1055,18 +1091,36 @@ function attach(d){
   dev=d;want=true;$('btn').textContent='Отключить';
   if(!d._jk){d._jk=1;d.addEventListener('gattserverdisconnected',()=>{
     log('связь потеряна');status('переподключение…','wait');
-    if(want)setTimeout(()=>connect().catch(e=>{log('ошибка: '+e.message);waitAdv()}),2000);
+    if(want&&!linking)setTimeout(()=>link('связь потеряна'),1500);
   })}
 }
+// one reconnect loop at a time: try, check that data comes, else wait for the battery's signal (or a pause) and try again — until it works or the user disconnects
+let linking=false,linkMsg='',wake=null,tries=0;
+const setLink=t=>{linkMsg=t;if(t)status(t,'wait');if(S.role==='tx')txBeat()};
+const kick=()=>{try{wake&&wake()}catch(e){}};
+function advOrDelay(ms){return new Promise(res=>{let done=false,ab=null;const d=dev;
+  const h=()=>fin(),fin=()=>{if(done)return;done=true;wake=null;try{d.removeEventListener('advertisementreceived',h)}catch(e){}try{ab&&ab.abort()}catch(e){}res()};
+  wake=fin;setTimeout(fin,ms);
+  if(d?.watchAdvertisements){ab=new AbortController();d.addEventListener('advertisementreceived',h);d.watchAdvertisements({signal:ab.signal}).catch(()=>{})}})}
+async function link(why){
+  if(linking){kick();return}linking=true;tries=0;if(why)log('подключаю батарею: '+why);
+  while(want&&dev){
+    let c=false;try{c=dev.gatt.connected}catch(e){}
+    if(c&&chr&&Date.now()-last<10e3)break;
+    tries++;setLink('подключаюсь, попытка '+tries);
+    try{if(c){try{dev.gatt.disconnect()}catch(e){}await sleep(800)}
+      const f0=frames;await connect();
+      for(let k=0;k<8&&frames===f0;k++){await sleep(500);if(k===3)send(0x96)}
+      if(frames>f0){log('батарея на связи'+(tries>1?' с '+tries+'-й попытки':''));break}
+      throw new Error('подключено, но данных нет')}
+    catch(e){log('попытка '+tries+': '+e.message);try{dev.gatt.disconnect()}catch(_){}}
+    if(!want)break;
+    const w=Math.min(30,4+tries*3);setLink('жду сигнал батареи · попытка '+tries+' · следующая через '+w+' с');
+    await advOrDelay(w*1000);
+  }
+  linking=false;setLink('');if(!want)status('отключено')}
 // wait until the battery is heard again (out of range, BMS asleep), then connect
-async function waitAdv(){
-  if(!want||!dev?.watchAdvertisements)return setTimeout(()=>want&&!dev?.gatt?.connected&&connect().catch(()=>waitAdv()),8000);
-  try{
-    const ab=new AbortController();
-    dev.addEventListener('advertisementreceived',()=>{ab.abort();connect().catch(e=>{log('ошибка: '+e.message);setTimeout(waitAdv,5000)})},{once:true});
-    await dev.watchAdvertisements({signal:ab.signal});status('жду батарею…','wait');
-  }catch(e){log('поиск: '+e.message);setTimeout(()=>want&&connect().catch(()=>waitAdv()),8000)}
-}
+const waitAdv=()=>link();
 async function auto(){
   if(!bt)return;
   if(!bt.getDevices){log('автоподключение: браузер не умеет getDevices');$('autoh').style.display='block';return}
@@ -1074,26 +1128,24 @@ async function auto(){
   log('запомненные устройства: '+(list.map(d=>d.name||d.id).join(', ')||'нет'));
   const d=list.find(x=>x.id===S.devId)||list.find(x=>x.name&&x.name===S.devName);
   if(!d){if(S.devId)$('autoh').style.display='block';return}
-  attach(d);
-  try{await connect()}catch(e){log('автоподключение: '+e.message);waitAdv()}
+  attach(d);link('автоподключение');
 }
 
 $('btn').onclick=async()=>{
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   stopDemo();
-  if(want){want=false;try{dev.gatt.disconnect()}catch(e){};$('btn').textContent='Подключить';status('отключено');return}
+  if(want){want=false;kick();try{dev.gatt.disconnect()}catch(e){};$('btn').textContent='Подключить';status('отключено');return}
   if(!bt){log('нет navigator.bluetooth');return}
   try{
     const d=await bt.requestDevice({acceptAllDevices:true,optionalServices:[SVC]});
     S.devId=d.id;S.devName=d.name||'';store();
-    attach(d);
-    await connect();
+    chr=null;last=0;attach(d);link('выбрана вручную');
   }catch(e){
     log('ошибка: '+e.name+' '+e.message);status('не подключено');
     if(e.name==='SecurityError'||/policy|frame|feature|disallowed/i.test(e.message))noBt('Окно с этой страницей запрещает Bluetooth. Откройте страницу как приложение или файлом в Chrome.');
   }
 };
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(want&&dev&&!dev.gatt.connected)connect().catch(()=>waitAdv());document.querySelectorAll('.os').forEach(x=>{x.style.transition='none';x.offsetHeight;x.style.transition=''})}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(want&&dev&&!dev.gatt.connected)link('экран включён');document.querySelectorAll('.os').forEach(x=>{x.style.transition='none';x.offsetHeight;x.style.transition=''})}});
 
 // demo: 30 s of a power cut, then the grid comes back
 $('demo').onclick=()=>{
@@ -1116,14 +1168,14 @@ let wdT=0;
 function relink(why){
   if(!dev)return auto();
   log('переподключаю батарею: '+why);want=true;$('btn').textContent='Отключить';status('переподключение…','wait');wdT=Date.now();
-  try{if(dev.gatt.connected){dev.gatt.disconnect();return}}catch(e){}
-  setTimeout(()=>connect().catch(e=>{log('ошибка: '+e.message);waitAdv()}),1500);
+  try{if(dev.gatt.connected)dev.gatt.disconnect()}catch(e){}
+  chr=null;last=0;setTimeout(()=>link(),800);kick();
 }
 setInterval(()=>{
   if(!want||!chr)return;
   const gap=Date.now()-last;
   if(gap>6000){send(0x96);if(last)status('нет данных, повтор…','wait')}
-  if(last&&gap>30e3&&Date.now()-wdT>45e3)relink('нет данных 30 с');
+  if(last&&!linking&&gap>30e3&&Date.now()-wdT>45e3)relink('нет данных 30 с');
 },3000);
 setInterval(()=>{if(!D)sched()},30000);
 
@@ -1199,12 +1251,11 @@ async function useDevice(id){
   const d=(await bt.getDevices()).find(x=>x.id===id);if(!d)return log('устройство не найдено в разрешённых');
   if(dev&&dev.id!==d.id){want=false;try{dev.gatt.disconnect()}catch(e){}}
   S.devId=d.id;S.devName=d.name||'';store();off=null;frames=0;
-  attach(d);log('подключаюсь к '+(d.name||d.id)+' по команде');
-  connect().catch(e=>{log('ошибка: '+e.message);waitAdv()});
+  chr=null;last=0;attach(d);log('подключаюсь к '+(d.name||d.id)+' по команде');link();kick();
 }
 async function txBeat(){if(S.role!=='tx'||!mq?.connected)return;let c=false;try{c=!!dev?.gatt?.connected}catch(e){}
   const devs=await devList();
-  mq.publish(T('st'),JSON.stringify({t:Date.now(),conn:c,want,last,name:dev?.name||'',ver:VER,devs,scan:scanUntil>Date.now()}),{retain:true})}
+  mq.publish(T('st'),JSON.stringify({t:Date.now(),conn:c,want,last,name:dev?.name||'',ver:VER,devs,scan:scanUntil>Date.now(),lk:linkMsg}),{retain:true})}
 setInterval(txBeat,10e3);
 function txSend(d,now){
   if(!mq?.connected||now-txT<5000)return;txT=now;txN++;
@@ -1241,9 +1292,11 @@ function ntfy(title,message,priority=3,tag=''){
   if(S.role!=='tx'||!S.nt||!S.key)return;
   fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:'jkmon-'+S.key,title,message,priority,tags:tag?[tag]:[]})}).catch(e=>log('ntfy: '+e.message));
 }
+function schCur(){const n=new Date(),m=n.getHours()*60+n.getMinutes();return win(0).find(([a,b])=>m>=a&&m<b)}
 function onEvent([a,b],d,h){
-  if(b==='dis'){const t='Батарея '+d.soc+' %, хватит примерно до '+clock(h)+'.';ntfy('Свет пропал',t,4,'electric_plug');say('Свет пропал. '+t)}
-  else if(a==='dis'){const s=S.last,t='Батарея '+d.soc+' %'+(s?', за отключение ушло '+fmt(Math.max(0,s.used),0)+' ампер-часов':'')+'.';ntfy('Свет дали',t,3,'bulb');say('Свет дали. '+t)}
+  const cw=schCur();
+  if(b==='dis'){const t=(cw?'По графику до '+mmTxt(cw[1])+'. ':'Вне графика! ')+'Батарея '+d.soc+' %, хватит примерно до '+clock(h)+'.';ntfy('Свет пропал',t,4,'electric_plug');say('Свет пропал. '+t)}
+  else if(a==='dis'){const s=S.last,t=(cw?'Раньше графика (по графику до '+mmTxt(cw[1])+'). ':'')+'Батарея '+d.soc+' %'+(s?', за отключение ушло '+fmt(Math.max(0,s.used),0)+' ампер-часов':'')+'.';ntfy('Свет дали',t,3,'bulb');say('Свет дали. '+t)}
 }
 function say(t){if(!S.vo||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/~/g,'примерно ').replace(/А·ч/g,'ампер-часов').replace(/кВт·ч/g,'киловатт-часов').replace(/ %/g,' процентов'));u.lang='ru-RU';u.rate=1;speechSynthesis.speak(u)}catch(e){}}
 function ui(){
@@ -1258,7 +1311,7 @@ function ui(){
     $('rxSt').textContent=!ok?'соединяюсь с сервером…':!rxLast?'жду данные от телефона у батареи…':age<30?'вживую · данные '+Math.round(age)+' с назад':'передатчик молчит с '+hhmm(new Date(rxLast));
     $('rxLive').classList.toggle('old',!ok||!rxLast||age>=30);
     const st=rxSt,sa=st?(Date.now()-st.t)/1000:null;$('rxBt').style.display=st?'inline-flex':'none';$('rxCtl').style.display=ok?'flex':'none';
-    if(st){const fr=st.last?(st.t-st.last)/1000:null;$('rxBtT').textContent=sa>40?'телефон у батареи не отвечает с '+hhmm(new Date(st.t)):!st.want?'телефон у батареи не подключён к ней':st.conn&&fr!==null&&fr<15?'телефон у батареи на связи с ней':'телефон у батареи потерял батарею'+(st.last?' в '+hhmm(new Date(st.last)):'')+' — нажмите «Переподключить»';
+    if(st){const fr=st.last?(st.t-st.last)/1000:null;$('rxBtT').textContent=sa>40?'телефон у батареи не отвечает с '+hhmm(new Date(st.t)):!st.want?'телефон у батареи не подключён к ней':st.conn&&fr!==null&&fr<15?'телефон у батареи на связи с ней':st.lk?'телефон у батареи переподключается: '+st.lk:'телефон у батареи потерял батарею'+(st.last?' в '+hhmm(new Date(st.last)):'')+' — нажмите «Переподключить»';
       $('rxBt').classList.toggle('old',!(sa<=40&&st.want&&st.conn&&fr!==null&&fr<15))}
     $('rxDevW').style.display=st&&ok?'block':'none';
     if(st){const D2=st.devs;
@@ -1310,6 +1363,7 @@ $('bkF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=J
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'}):null;
 document.querySelectorAll('.card').forEach(c=>io?io.observe(c):c.classList.add('in'));
 sched();lists();draw();money();schShow();fetchSch();if(S.role!=='rx')auto();
+if(new URLSearchParams(location.search).has('board'))setTimeout(()=>$('tab').click(),400);
 }
 </script>
 </body>
