@@ -73,7 +73,7 @@ header h1{font-size:26px;flex:1}
 @keyframes blink{50%{filter:brightness(1.3)}}
 #demob{background:var(--amb);color:#000;font-weight:600}
 </style>
-<div id="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="sky" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b></b><div id="bk"></div></div>
 <div class="wrap">
 <header>
   <h1>Батарея</h1>
@@ -389,13 +389,15 @@ pre{font-size:13px;white-space:pre-wrap;background:var(--bg);border-radius:12px;
     <div><label for="fu">Бензин, грн/л</label><input type="number" id="fu" min="0" max="300" step="0.5"></div>
     <div><label for="gl">Генератор, л на кВт·ч</label><input type="number" id="gl" min="0.1" max="3" step="0.05"></div>
     <div class="chk"><input type="checkbox" id="wk"><label for="wk">Не гасить экран</label></div>
+    <div class="chk"><input type="checkbox" id="bgx"><label for="bgx">Анимация фона</label></div>
+    <div class="chk"><input type="checkbox" id="an"><label for="an">Крутящиеся цифры</label></div>
     <div class="chk"><input type="checkbox" id="vo"><label for="vo">Говорить вслух о событиях</label></div>
   </div>
   <div class="lbl" style="margin-top:16px">Резервная копия: настройки, журнал, деньги, график отключений</div>
   <div class="acts" style="margin-top:8px"><button class="ghost" id="bkS">Скачать копию</button><button class="ghost" id="bkC">Скопировать</button><label class="ghost bkl" for="bkF">Восстановить из файла</label><input type="file" id="bkF" accept=".json,application/json" hidden></div>
   <div class="hint" id="bkM"></div>
 </section>
-<p class="note">Время считается по средней нагрузке за ~2 минуты, до отключения инвертора на 48 В. Пароль BMS не нужен — страница только читает данные. Перед подключением закройте приложение JK BMS: батарея держит одно подключение. Журнал и график хранятся только на этом телефоне. <b>Версия 15</b>.</p>
+<p class="note">Время считается по средней нагрузке за ~2 минуты, до отключения инвертора на 48 В. Пароль BMS не нужен — страница только читает данные. Перед подключением закройте приложение JK BMS: батарея держит одно подключение. Журнал и график хранятся только на этом телефоне. <b>Версия 17</b>.</p>
 <section id="msgs">
 <div class="bar" id="demob">Сейчас показан пример с придуманными цифрами — это не ваша батарея. Нажмите «Подключить», чтобы увидеть настоящие данные.</div>
 <div class="bar" id="nobt"><b>Bluetooth в этом окне недоступен</b><span id="nobtx"></span></div>
@@ -471,8 +473,8 @@ button.ghost{background:color-mix(in srgb,var(--panel-solid) 70%,transparent);co
 </style>
 <style>
 .od,.oc{display:inline-block;height:1.12em;line-height:1.12em;vertical-align:top}
-.od{overflow:hidden}
-.os{display:flex;flex-direction:column;transition:transform 1s cubic-bezier(.16,1,.3,1);will-change:transform}
+.od{overflow:hidden;contain:paint}
+.os{display:flex;flex-direction:column;transition:transform 1s cubic-bezier(.16,1,.3,1)}
 .os i{display:block;height:1.12em;line-height:1.12em;font-style:normal;text-align:center}
 .oc{white-space:pre}
 #bRow b{font:inherit;display:block}
@@ -481,11 +483,26 @@ button.ghost{background:color-mix(in srgb,var(--panel-solid) 70%,transparent);co
 .gauge::after,.flow::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--a),transparent 0 62%,color-mix(in srgb,var(--tone) 90%,#fff) 80%,transparent 96%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:bd 7s linear infinite;pointer-events:none;opacity:.9}
 .flow::after{animation-duration:9s;animation-direction:reverse}
 @keyframes bd{to{--a:360deg}}
-#time,.kpi .big,.mt .big{text-shadow:0 0 28px color-mix(in srgb,var(--glow) 35%,transparent)}
+#time,.kpi .big,.mt .big{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--glow) 40%,transparent))}
 @media (prefers-color-scheme:dark){#sky{opacity:.9}#sky i{filter:blur(60px) saturate(1.4)}.card{--panel:rgba(17,23,31,.6)}.gauge::before{background:radial-gradient(closest-side,color-mix(in srgb,var(--glow) 55%,transparent),transparent)}.pq{filter:url(#pg) brightness(1.4)}}
 :root[data-theme=dark] #sky{opacity:.9}:root[data-theme=dark] #sky i{filter:blur(60px) saturate(1.4)}:root[data-theme=dark] .card{--panel:rgba(17,23,31,.6)}
 :root[data-theme=light] .card{--panel:rgba(255,255,255,.8)}
-@media (prefers-reduced-motion:reduce){.gauge::after,.flow::after{animation:none}.os{transition:none}}
+/* more background: two soft ellipses, light sweep, floating bokeh */
+#sky i:nth-child(4),#sky i:nth-child(5){filter:none;border-radius:0}
+#sky i:nth-child(4){width:60vmax;height:36vmax;left:20vw;top:30vh;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc2) 80%,transparent),transparent);opacity:.55;animation:f3 36s ease-in-out infinite alternate}
+#sky i:nth-child(5){width:50vmax;height:30vmax;right:-15vw;bottom:0;left:auto;top:auto;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 80%,transparent),transparent);opacity:.5;animation:f4 44s ease-in-out infinite alternate}
+body[data-mode=dis] #sky i:nth-child(5){background:radial-gradient(closest-side,color-mix(in srgb,var(--amb) 80%,transparent),transparent)}
+body[data-mode=chg] #sky i:nth-child(4){background:radial-gradient(closest-side,color-mix(in srgb,var(--grn) 70%,transparent),transparent)}
+@keyframes f3{0%{transform:rotate(0) translate(0,0) scale(1)}50%{transform:rotate(35deg) translate(-14vw,9vh) scale(1.25)}100%{transform:rotate(-25deg) translate(12vw,-12vh) scale(.9)}}
+@keyframes f4{0%{transform:rotate(10deg) translate(0,0)}50%{transform:rotate(-30deg) translate(-18vw,-10vh) scale(1.2)}100%{transform:rotate(20deg) translate(-6vw,-28vh) scale(1)}}
+#sky b{position:absolute;inset:-40% -60%;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.07) 50%,transparent 58%);animation:sweep 16s ease-in-out infinite alternate}
+@keyframes sweep{from{transform:translateX(-35%)}to{transform:translateX(35%)}}
+#bk{position:absolute;inset:0}
+#bk span{position:absolute;bottom:-80px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c) 75%,transparent),transparent 68%);opacity:0;animation:rise2 var(--d) linear infinite;animation-delay:var(--dl)}
+@keyframes rise2{0%{transform:translate(0,0) scale(.7);opacity:0}12%{opacity:var(--o)}80%{opacity:var(--o)}100%{transform:translate(var(--dx),-115vh) scale(1.15);opacity:0}}
+body.nobg #sky *,body.boardon #sky *{animation-play-state:paused}
+body.nobg #bk,body.nobg #sky b{display:none}
+@media (prefers-reduced-motion:reduce){.gauge::after,.flow::after{animation:none}.os{transition:none}#bk{display:none}}
 </style>
 <style>
 #board{position:fixed;inset:0;background:#000;color:#fff;display:none;z-index:9;cursor:pointer;overflow:hidden}
@@ -536,6 +553,10 @@ let cfgHold={};
 const pushCfg=o=>{if(S.role!=='rx')return;const t=Date.now();for(const k in o)cfgHold[k]=t;if(mq?.connected)mq.publish(T('cmd'),JSON.stringify({cfg:o}))};
 const fillCfg=()=>{for(const k of NK)if(document.activeElement!==$(k))$(k).value=S[k];if(document.activeElement!==$('q'))$('q').value=S.q;$('qn').textContent=S.q};
 for(const k of NK){$(k).value=S[k];$(k).onchange=()=>{const v=+$(k).value;S[k]=isFinite(v)&&$(k).value!==''?v:S[k];if(k==='ld')S.ldMan=true;store();refresh();money();pushCfg(k==='ld'?{ld:S.ld,ldMan:true}:{[k]:S[k]})}}
+{const C=['var(--acc)','var(--acc2)','var(--amb)','#ffffff','var(--blue)'];$('bk').innerHTML=Array.from({length:16},(_,k)=>{const z=10+Math.random()*58,d=18+Math.random()*26;return '<span style="left:'+(Math.random()*100).toFixed(1)+'vw;width:'+z.toFixed(0)+'px;height:'+z.toFixed(0)+'px;--c:'+C[k%C.length]+';--o:'+(.25+Math.random()*.45).toFixed(2)+';--d:'+d.toFixed(1)+'s;--dl:-'+(Math.random()*d).toFixed(1)+'s;--dx:'+((Math.random()-.5)*30).toFixed(0)+'vw"></span>'}).join('')}
+document.body.classList.toggle('nobg',S.bg===false);
+$('bgx').checked=S.bg!==false;$('bgx').onchange=e=>{S.bg=e.target.checked;store();document.body.classList.toggle('nobg',!S.bg)};
+$('an').checked=S.anim!==false;$('an').onchange=e=>{S.anim=e.target.checked;store();if(D)show(D,true);money()};
 $('vo').checked=!!S.vo;$('vo').onchange=e=>{S.vo=e.target.checked;store();if(S.vo)say('Голосовые сообщения включены')};
 $('q').value=S.q;$('qn').textContent=S.q;$('q').onchange=()=>{S.q=$('q').value.trim()||'3.2';$('qn').textContent=S.q;store();sched();pushCfg({q:S.q})};
 document.querySelectorAll('.card').forEach((c,k)=>c.style.animationDelay=(k*0.06)+'s');
@@ -561,7 +582,7 @@ const RM=matchMedia('(prefers-reduced-motion:reduce)');
 const escH=c=>c.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function roll(el,txt){
   txt=String(txt);
-  if(RM.matches){el.textContent=txt;el._t=txt;return}
+  if(RM.matches||S.anim===false){if(el._t!==txt||el.querySelector('.od')){el.textContent=txt;el._t=txt;el._sig=''}return}
   if(el._t===txt&&el.querySelector('.oc,.od'))return;
   el._t=txt;el.setAttribute('aria-label',txt);
   const sig=txt.replace(/\d/g,'0');let fresh=false;
@@ -948,7 +969,7 @@ $('btn').onclick=async()=>{
     if(e.name==='SecurityError'||/policy|frame|feature|disallowed/i.test(e.message))noBt('Окно с этой страницей запрещает Bluetooth. Откройте страницу как приложение или файлом в Chrome.');
   }
 };
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&want&&dev&&!dev.gatt.connected)connect().catch(()=>waitAdv())});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(want&&dev&&!dev.gatt.connected)connect().catch(()=>waitAdv());document.querySelectorAll('.os').forEach(x=>{x.style.transition='none';x.offsetHeight;x.style.transition=''})}});
 
 // demo: 30 s of a power cut, then the grid comes back
 $('demo').onclick=()=>{
@@ -973,8 +994,8 @@ setInterval(()=>{
 },3000);
 setInterval(()=>{if(!D)sched()},30000);
 
-$('tab').onclick=()=>{boardTick();$('board').classList.add('on');try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}};
-$('board').onclick=()=>{$('board').classList.remove('on');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}};
+$('tab').onclick=()=>{boardTick();$('board').classList.add('on');document.body.classList.add('boardon');try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}};
+$('board').onclick=()=>{$('board').classList.remove('on');document.body.classList.remove('boardon');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}};
 
 let lock=null;
 $('wk').onchange=async e=>{
