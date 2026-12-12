@@ -217,20 +217,21 @@ header h1{font-size:26px;flex:1}
 .ed label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
 textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:10px 12px;resize:vertical}
 .hint{font-size:13px;color:var(--mute);margin-top:8px}
-#schSrc{margin-top:6px}#plan{margin-top:6px;font-size:15px;color:var(--mut,#7a8590)}#plan:empty{display:none}#plan b{color:var(--ink)}.srcb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.srcb .ck{display:flex;gap:8px;align-items:center;flex:1 1 200px;font-size:15px}.srcb .ck input{width:20px;height:20px;accent-color:var(--acc,#2bb3a3)}.srcb .b2{min-height:40px}
+#schSrc{margin-top:6px}#plan{margin-top:6px;font-size:15px;color:var(--mut,#7a8590)}#plan:empty{display:none}#tip{margin-top:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--grn,#3a9) 10%,transparent);border:1px solid color-mix(in srgb,var(--grn,#3a9) 30%,transparent);font-size:15px;line-height:1.4}#tip.pre{background:color-mix(in srgb,#e0a030 12%,transparent);border-color:color-mix(in srgb,#e0a030 40%,transparent)}#tip:empty{display:none}#plan b{color:var(--ink)}.srcb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.srcb .ck{display:flex;gap:8px;align-items:center;flex:1 1 200px;font-size:15px}.srcb .ck input{width:20px;height:20px;accent-color:var(--acc,#2bb3a3)}.srcb .b2{min-height:40px}
 </style>
 <section class="card sch">
   <div class="shd"><h2>Отключения · очередь <span id="qn">3.2</span></h2><span class="lbl"><span style="color:var(--red)">■</span> без света · <span style="color:var(--grn)">■</span> свет есть · черта — сейчас</span></div>
   <div id="cd">Вставьте график ниже</div>
   <div id="verd"></div>
   <div id="plan"></div>
+  <div id="tip"></div>
   <div class="day"><div class="lbl" id="d0l">Сегодня</div><div class="tl" id="tl0"></div><div class="ticks"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
   <div class="day"><div class="lbl" id="d1l">Завтра</div><div class="tl" id="tl1"></div><div class="ticks"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
   <div class="ed">
     <div><label for="s0">График на сегодня</label><textarea id="s0" placeholder="07:00–11:00, 17:30–21:30"></textarea></div>
     <div><label for="s1">График на завтра</label><textarea id="s1" placeholder="можно вставить пост из Telegram целиком"></textarea></div>
   </div>
-  <div class="srcb"><label class="ck"><input type="checkbox" id="schA"> Брать график автоматически</label><button class="b2" id="schR">Обновить</button><button class="b2" id="schB" hidden>Вернуть автоматический</button></div>
+  <div class="srcb"><label class="ck"><input type="checkbox" id="schA"> Брать график автоматически</label><label class="ck"><input type="checkbox" id="htk"> Подсказки для дома</label><button class="b2" id="schR">Обновить</button><button class="b2" id="schB" hidden>Вернуть автоматический</button></div>
   <div id="schSrc" class="hint"></div>
   <p class="hint">График для очереди из настроек приходит сам каждые 10 минут: страница берёт его из открытого зеркала данных ДТЕК Одеські електромережі на GitHub. Если исправить график вручную, этот день больше не меняется автоматически. Чтобы вернуть автоматический, очистите поле или нажмите кнопку. Можно вставить и весь пост из Telegram: страница возьмёт строку с вашей очередью.</p>
 </section>
@@ -416,7 +417,7 @@ pre{font-size:13px;white-space:pre-wrap;background:var(--bg);border-radius:12px;
   <div class="acts" style="margin-top:8px"><button class="ghost" id="bkS">Скачать копию</button><button class="ghost" id="bkC">Скопировать</button><label class="ghost bkl" for="bkF">Восстановить из файла</label><input type="file" id="bkF" accept=".json,application/json" hidden></div>
   <div class="hint" id="bkM"></div>
 </section>
-<p class="note">Время считается по средней нагрузке за ~2 минуты, до отключения инвертора на 48 В. Пароль BMS не нужен — страница только читает данные. Перед подключением закройте приложение JK BMS: батарея держит одно подключение. Журнал и график хранятся только на этом телефоне. <b>Версия 25</b>.</p>
+<p class="note">Время считается по средней нагрузке за ~2 минуты, до отключения инвертора на 48 В. Пароль BMS не нужен — страница только читает данные. Перед подключением закройте приложение JK BMS: батарея держит одно подключение. Журнал и график хранятся только на этом телефоне. <b>Версия 26</b>.</p>
 <section id="msgs">
 <div class="bar" id="demob">Сейчас показан пример с придуманными цифрами — это не ваша батарея. Нажмите «Подключить», чтобы увидеть настоящие данные.</div>
 <div class="bar" id="nobt"><b>Bluetooth в этом окне недоступен</b><span id="nobtx"></span></div>
@@ -598,7 +599,7 @@ body.low #sky i:nth-child(1){background:radial-gradient(closest-side,color-mix(i
 <script>
 {
 const $=id=>document.getElementById(id);
-const VER=25,EFF=0.9,C=2*Math.PI*86;
+const VER=26,EFF=0.9,C=2*Math.PI*86;
 // VD: average pack voltage over a full discharge, measured 9 Dec (6.2 kWh / 113 Ah = 54.9 V)
 const VD=55;
 const ldU=()=>S.ldMan?S.ld:(S.ldL||S.ld);
@@ -606,12 +607,12 @@ const ldU=()=>S.ldMan?S.ld:(S.ldL||S.ld);
 const vRest=d=>Math.min(VD,(Math.min(d.V,58.5)+51)/2);
 // time to full: constant current until ~15 Ah short of full, then the current tapers (~0.5 h time constant)
 const chgH=(q,I)=>q<=1?0:q>15?(q-15)/Math.max(1,I)+0.5*Math.log(15):0.5*Math.log(q);
-const S={q:'3.2',rs:8,fl:121,ld:800,im:85,am:30,gp:30,pd:4.32,pn:0.5,hn:23,hd:7,fu:80,gl:0.7,vo:false,en:{},ses:null,last:null,jr:[],cap:[],cd:{},sch:{},schA:true,schM:{},schP:{},schU:null};
+const S={q:'3.2',rs:8,fl:121,ld:800,im:85,am:30,gp:30,pd:4.32,pn:0.5,hn:23,hd:7,fu:80,gl:0.7,vo:false,en:{},ses:null,last:null,jr:[],cap:[],cd:{},sch:{},ht:true,tipS:{},schA:true,schM:{},schP:{},schU:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem('jkmon')||'{}'))}catch(e){}
 if(S.cdv!==2){S.cd={};S.cdv=2}
 if(S.last&&S.last.end-S.last.t<180e3)S.last=null;
 const store=()=>{try{localStorage.setItem('jkmon',JSON.stringify(S))}catch(e){}};
-const CK=['rs','fl','ld','ldL','ldMan','im','am','gp','pd','pn','hn','hd','fu','gl','q'],NK=['rs','fl','ld','im','am','gp','pd','pn','hn','hd','fu','gl'];
+const CK=['rs','fl','ld','ldL','ldMan','im','am','gp','pd','pn','hn','hd','fu','gl','q','ht'],NK=['rs','fl','ld','im','am','gp','pd','pn','hn','hd','fu','gl'];
 let cfgHold={};
 let dirty=false,ackWait=null;
 const svMsg=(t,c)=>{$('svM').textContent=t;$('svM').className='hint '+(c||'')};
@@ -694,7 +695,7 @@ const offTxt=g=>{const off=[];for(let h=1;h<=24;h++){const v=g[h],a=(h-1)*60;
     if(seg){const l=off[off.length-1];if(l&&l[1]===seg[0])l[1]=seg[1];else off.push(seg)}}
   return off.length?off.map(([a,b])=>mmTxt(a)+'–'+mmTxt(b)).join(', '):'отключений нет'};
 function schShow(){
-  $('schA').checked=!!S.schA;const man=[0,1].filter(o=>S.schM[dkey(o)]);$('schB').hidden=!man.length;
+  $('schA').checked=!!S.schA;$('htk').checked=S.ht!==false;const man=[0,1].filter(o=>S.schM[dkey(o)]);$('schB').hidden=!man.length;
   const u=S.schU,ago=u?.chk?Math.round((Date.now()-u.chk)/60e3):null;
   let t=!S.schA?'Автоматический график выключен — вставляйте вручную.':
     schBusy?'Загружаю график…':
@@ -724,6 +725,7 @@ async function fetchSch(force){
   schBusy=false;schShow()}
 $('schA').onchange=()=>{S.schA=$('schA').checked;store();schShow();if(S.schA)fetchSch(true)};
 $('schR').onclick=()=>fetchSch(true);
+$('htk').onchange=()=>{S.ht=$('htk').checked;store();tlSig='';sched();if(S.role==='rx')pushCfg({ht:S.ht})};
 $('schB').onclick=()=>{S.schM={};S.schA=true;store();fetchSch(true).then(schPush)};
 setInterval(()=>fetchSch(),600e3);setInterval(schShow,60e3);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-(S.schU?.chk||0)>300e3)fetchSch()});
@@ -753,8 +755,32 @@ function chgPlan(min){
     else if(Ir>40&&I<38)t+=' На 40 А (пункт 11) будет ~'+pct(chgAt(h,40))+' %.';
     return t}
   return'Батарея не заряжается: '+(D.rem<S.fl-5?'проверьте, что инвертор заряжает от сети.':'почти полная.')}
+// home tips: while there is light, when to run heavy appliances; shortly before an outage, what to finish
+function homeTip(){
+  if(!S.ht||gridNow()!==true)return null;
+  const n=new Date(),nm=n.getHours()*60+n.getMinutes(),W0=win(0),W1=win(1);
+  const cur=W0.find(([a,b])=>nm>=a&&nm<b);
+  let st=null,en=null,dayk=dkey(0);const nx=W0.find(([a])=>a>nm);
+  if(nx){st=nx[0];en=nx[1]}else if(W1.length){let w=W1[0];if(cur&&cur[1]===1440&&w[0]===0)w=W1[1];if(w){st=1440+w[0];en=1440+w[1];dayk=dkey(1)}}
+  const early=cur?'Свет дали раньше графика — по графику окно до '+mmTxt(cur[1])+', долгие программы запускайте с оглядкой. ':'';
+  if(st==null)return{t:early+'По графику отключений больше нет — мощные приборы можно включать спокойно.'};
+  const m=st-nm,at=(st>=1440?'завтра в ':'в ')+mmTxt(st%1440),till=(st>=1440?'до завтра ':'до ')+mmTxt(st%1440);
+  let night='';const ns=S.hn*60,inNight=nm>=ns||nm<S.hd*60;
+  if(S.pn<1&&!inNight&&ns>nm&&ns-nm<=120&&st-ns>=90)night=' С '+mmTxt(ns)+' ночной тариф — бойлер и стирку выгоднее запустить после '+mmTxt(ns)+'.';
+  const key=dayk+'@'+mmTxt(st%1440);
+  if(m>480)return{t:early+'Свет по графику '+till+' — мощные приборы можно включать.'+night};
+  if(m>120)return{k:'pw:'+key,t:early+'Свет есть '+till+' (ещё '+hm(m/60)+') — самое время для стиралки, бойлера, духовки и посудомойки. Зарядите телефоны и повербанки.'+night};
+  if(m>60)return{k:'pw:'+key,t:early+'Свет есть '+till+' (ещё '+hm(m/60)+') — успеют бойлер, духовка, короткая стирка. Долгую программу лучше не начинать.'+night};
+  return{k:'pre:'+key,pre:1,t:'Через '+hm(m/60)+' отключение ('+at+', на '+hm((en-st)/60)+') — не начинайте стирку и духовку, доведите начатое. Зарядите телефоны, ноутбук и повербанки, наберите воду.'}}
+function tipTick(){
+  const tp=homeTip();
+  if(!tp?.k||demoT||S.role==='rx'||S.tipS[tp.k])return;
+  S.tipS[tp.k]=Date.now();for(const k in S.tipS)if(Date.now()-S.tipS[k]>2*864e5)delete S.tipS[k];store();
+  log('подсказка: '+tp.t);ntfy(tp.pre?'Скоро отключение':'Свет есть — включайте мощное',tp.t,tp.pre?4:3,tp.pre?'hourglass':'house');say(tp.t)}
+setInterval(tipTick,30e3);
 function sched(){
   if(schDay!==dkey(0)){schDay=dkey(0);loadSch()}
+  {const tp=homeTip(),el=$('tip');el.className=tp?.pre?'pre':'';el.textContent=tp?'💡 '+tp.t:''}
   $('plan').innerHTML='';
   const now=new Date(),nm=now.getHours()*60+now.getMinutes()+now.getSeconds()/60,W0=win(0),W1=win(1);
   $('d0l').textContent='Сегодня, '+ddm(now);$('d1l').textContent='Завтра, '+ddm(Date.now()+864e5);
@@ -1296,7 +1322,7 @@ function schCur(){const n=new Date(),m=n.getHours()*60+n.getMinutes();return win
 function onEvent([a,b],d,h){
   const cw=schCur();
   if(b==='dis'){const t=(cw?'По графику до '+mmTxt(cw[1])+'. ':'Вне графика! ')+'Батарея '+d.soc+' %, хватит примерно до '+clock(h)+'.';ntfy('Свет пропал',t,4,'electric_plug');say('Свет пропал. '+t)}
-  else if(a==='dis'){const s=S.last,t=(cw?'Раньше графика (по графику до '+mmTxt(cw[1])+'). ':'')+'Батарея '+d.soc+' %'+(s?', за отключение ушло '+fmt(Math.max(0,s.used),0)+' ампер-часов':'')+'.';ntfy('Свет дали',t,3,'bulb');say('Свет дали. '+t)}
+  else if(a==='dis'){const s=S.last,t=(cw?'Раньше графика (по графику до '+mmTxt(cw[1])+'). ':'')+'Батарея '+d.soc+' %'+(s?', за отключение ушло '+fmt(Math.max(0,s.used),0)+' ампер-часов':'')+'.';const tp=homeTip();let tt=t;if(tp?.k&&!tp.pre){S.tipS[tp.k]=Date.now();store();tt+=' '+tp.t}ntfy('Свет дали',tt,3,'bulb');say('Свет дали. '+tt)}
 }
 function say(t){if(!S.vo||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/~/g,'примерно ').replace(/А·ч/g,'ампер-часов').replace(/кВт·ч/g,'киловатт-часов').replace(/ %/g,' процентов'));u.lang='ru-RU';u.rate=1;speechSynthesis.speak(u)}catch(e){}}
 function ui(){
