@@ -304,12 +304,13 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
 .row:last-child{border:0}
 .row span{color:var(--mute);font-size:14px}
 .bars{display:flex;align-items:flex-end;gap:4px;height:64px;margin-top:12px}
-.bars i{flex:1;max-width:26px;background:var(--ink);border-radius:4px 4px 0 0;min-height:3px;transform-origin:bottom;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+.bars i{flex:1;max-width:26px;background:linear-gradient(180deg,var(--grn),color-mix(in srgb,var(--grn) 60%,#000));border-radius:4px 4px 0 0;min-height:3px;transform-origin:bottom;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
 @keyframes rise{from{transform:scaleY(0)}}
+.jsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.jsum div{border:1px solid var(--line);border-radius:14px;padding:8px 10px}.jsum b{display:block;font:600 20px/1.2 Unbounded,sans-serif}.jsum span{font-size:12px;color:var(--mute)}
 .empty{color:var(--mute);font-size:15px;margin-top:10px}
 </style>
 <section class="two">
-  <div class="card"><h2>Журнал отключений</h2><div class="rows" id="jr"></div></div>
+  <div class="card"><h2>Журнал отключений</h2><div class="jsum" id="js"></div><div class="rows" id="jr"></div></div>
   <div class="card"><h2>Здоровье батареи</h2>
     <div class="rows" id="hl"></div>
     <div class="lbl" style="margin-top:12px">Наибольшая разница ячеек при ровной нагрузке больше 10 А, по дням</div>
@@ -325,6 +326,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
 .sg input[type=number],.sg input[type=text]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:0 12px}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px}
 .chk input{width:22px;height:22px;flex:none;accent-color:var(--grn)}
+.bkl{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);font-weight:600;cursor:pointer;color:var(--ink)!important;font-size:16px!important}
 .chk label{margin:0!important;color:var(--ink)!important;font-size:16px!important}
 details{margin-top:12px}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mute)}
@@ -389,8 +391,11 @@ pre{font-size:13px;white-space:pre-wrap;background:var(--bg);border-radius:12px;
     <div class="chk"><input type="checkbox" id="wk"><label for="wk">Не гасить экран</label></div>
     <div class="chk"><input type="checkbox" id="vo"><label for="vo">Говорить вслух о событиях</label></div>
   </div>
+  <div class="lbl" style="margin-top:16px">Резервная копия: настройки, журнал, деньги, график отключений</div>
+  <div class="acts" style="margin-top:8px"><button class="ghost" id="bkS">Скачать копию</button><button class="ghost" id="bkC">Скопировать</button><label class="ghost bkl" for="bkF">Восстановить из файла</label><input type="file" id="bkF" accept=".json,application/json" hidden></div>
+  <div class="hint" id="bkM"></div>
 </section>
-<p class="note">Время считается по средней нагрузке за ~2 минуты, до отключения инвертора на 48 В. Пароль BMS не нужен — страница только читает данные. Перед подключением закройте приложение JK BMS: батарея держит одно подключение. Журнал и график хранятся только на этом телефоне.</p>
+<p class="note">Время считается по средней нагрузке за ~2 минуты, до отключения инвертора на 48 В. Пароль BMS не нужен — страница только читает данные. Перед подключением закройте приложение JK BMS: батарея держит одно подключение. Журнал и график хранятся только на этом телефоне. <b>Версия 15</b>.</p>
 <section id="msgs">
 <div class="bar" id="demob">Сейчас показан пример с придуманными цифрами — это не ваша батарея. Нажмите «Подключить», чтобы увидеть настоящие данные.</div>
 <div class="bar" id="nobt"><b>Bluetooth в этом окне недоступен</b><span id="nobtx"></span></div>
@@ -465,6 +470,24 @@ button.ghost{background:color-mix(in srgb,var(--panel-solid) 70%,transparent);co
 @media (prefers-reduced-motion:reduce){.card{opacity:1;transform:none;filter:none}#sky i{animation:none}}
 </style>
 <style>
+.od,.oc{display:inline-block;height:1.12em;line-height:1.12em;vertical-align:top}
+.od{overflow:hidden}
+.os{display:flex;flex-direction:column;transition:transform 1s cubic-bezier(.16,1,.3,1);will-change:transform}
+.os i{display:block;height:1.12em;line-height:1.12em;font-style:normal;text-align:center}
+.oc{white-space:pre}
+#bRow b{font:inherit;display:block}
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+.gauge,.flow,.money,.kp .kpi{position:relative}
+.gauge::after,.flow::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--a),transparent 0 62%,color-mix(in srgb,var(--tone) 90%,#fff) 80%,transparent 96%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:bd 7s linear infinite;pointer-events:none;opacity:.9}
+.flow::after{animation-duration:9s;animation-direction:reverse}
+@keyframes bd{to{--a:360deg}}
+#time,.kpi .big,.mt .big{text-shadow:0 0 28px color-mix(in srgb,var(--glow) 35%,transparent)}
+@media (prefers-color-scheme:dark){#sky{opacity:.9}#sky i{filter:blur(60px) saturate(1.4)}.card{--panel:rgba(17,23,31,.6)}.gauge::before{background:radial-gradient(closest-side,color-mix(in srgb,var(--glow) 55%,transparent),transparent)}.pq{filter:url(#pg) brightness(1.4)}}
+:root[data-theme=dark] #sky{opacity:.9}:root[data-theme=dark] #sky i{filter:blur(60px) saturate(1.4)}:root[data-theme=dark] .card{--panel:rgba(17,23,31,.6)}
+:root[data-theme=light] .card{--panel:rgba(255,255,255,.8)}
+@media (prefers-reduced-motion:reduce){.gauge::after,.flow::after{animation:none}.os{transition:none}}
+</style>
+<style>
 #board{position:fixed;inset:0;background:#000;color:#fff;display:none;z-index:9;cursor:pointer;overflow:hidden}
 #board::before{content:"";position:absolute;width:90vmax;height:90vmax;left:50%;top:45%;margin:-45vmax 0 0 -45vmax;border-radius:50%;background:radial-gradient(closest-side,rgba(61,220,132,.16),transparent);animation:aura 6s ease-in-out infinite}
 #board.dis::before{background:radial-gradient(closest-side,rgba(255,176,46,.18),transparent)}
@@ -477,7 +500,7 @@ button.ghost{background:color-mix(in srgb,var(--panel-solid) 70%,transparent);co
 #bTime.low{color:#e8251a;animation:blink 1.4s infinite}
 #bSub{font-size:clamp(18px,4.2vw,38px);color:#b9c0c6}
 #bRow{display:flex;gap:7vw;font:700 clamp(28px,7vw,70px)/1 "Inter Tight",sans-serif;margin-top:1vh}
-#bRow span{display:block;font:500 clamp(13px,2.3vw,22px) Inter,sans-serif;color:#8a949c;margin-top:6px}
+#bRow>div>span{display:block;font:500 clamp(13px,2.3vw,22px) Inter,sans-serif;color:#8a949c;margin-top:6px}
 #bNext{font-size:clamp(15px,3vw,28px);color:#8a949c;max-width:90vw}
 #board small{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#444;font-size:13px}
 </style>
@@ -486,7 +509,7 @@ button.ghost{background:color-mix(in srgb,var(--panel-solid) 70%,transparent);co
     <div id="bClk">—</div>
     <div id="bSub">—</div>
     <div id="bTime">—</div>
-    <div id="bRow"><div id="bSoc">—<span>заряд</span></div><div id="bLoad">—<span>нагрузка</span></div></div>
+    <div id="bRow"><div id="bSoc"><b id="bSocV">—</b><span>заряд</span></div><div id="bLoad"><b id="bLoadV">—</b><span>нагрузка</span></div></div>
     <div id="bNext"></div>
   </div>
   <small>нажмите, чтобы закрыть · надписи медленно плавают, чтобы экран не выгорал</small>
@@ -499,16 +522,22 @@ const EFF=0.9,C=2*Math.PI*86;
 // VD: average pack voltage over a full discharge, measured 9 Dec (6.2 kWh / 113 Ah = 54.9 V)
 const VD=55;
 const ldU=()=>S.ldMan?S.ld:(S.ldL||S.ld);
+// average voltage over the rest of a discharge: from now (max 58.5) to the cut-off region (~51 V average near the end)
+const vRest=d=>Math.min(VD,(Math.min(d.V,58.5)+51)/2);
 // time to full: constant current until ~15 Ah short of full, then the current tapers (~0.5 h time constant)
 const chgH=(q,I)=>q<=1?0:q>15?(q-15)/Math.max(1,I)+0.5*Math.log(15):0.5*Math.log(q);
 const S={q:'3.2',rs:8,fl:121,ld:800,im:85,am:30,gp:30,pd:4.32,pn:0.5,hn:23,hd:7,fu:80,gl:0.7,vo:false,en:{},ses:null,last:null,jr:[],cap:[],cd:{},sch:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('jkmon')||'{}'))}catch(e){}
 if(S.cdv!==2){S.cd={};S.cdv=2}
+if(S.last&&S.last.end-S.last.t<180e3)S.last=null;
 const store=()=>{try{localStorage.setItem('jkmon',JSON.stringify(S))}catch(e){}};
-for(const k of ['rs','fl','ld','im','am','gp','pd','pn','hn','hd','fu','gl']){$(k).value=S[k];$(k).onchange=()=>{const v=+$(k).value;S[k]=isFinite(v)&&$(k).value!==''?v:S[k];store();refresh();money()}}
-$('ld').addEventListener('change',()=>{S.ldMan=true;store()});
+const CK=['rs','fl','ld','ldL','ldMan','im','am','gp','pd','pn','hn','hd','fu','gl','q'],NK=['rs','fl','ld','im','am','gp','pd','pn','hn','hd','fu','gl'];
+let cfgHold={};
+const pushCfg=o=>{if(S.role!=='rx')return;const t=Date.now();for(const k in o)cfgHold[k]=t;if(mq?.connected)mq.publish(T('cmd'),JSON.stringify({cfg:o}))};
+const fillCfg=()=>{for(const k of NK)if(document.activeElement!==$(k))$(k).value=S[k];if(document.activeElement!==$('q'))$('q').value=S.q;$('qn').textContent=S.q};
+for(const k of NK){$(k).value=S[k];$(k).onchange=()=>{const v=+$(k).value;S[k]=isFinite(v)&&$(k).value!==''?v:S[k];if(k==='ld')S.ldMan=true;store();refresh();money();pushCfg(k==='ld'?{ld:S.ld,ldMan:true}:{[k]:S[k]})}}
 $('vo').checked=!!S.vo;$('vo').onchange=e=>{S.vo=e.target.checked;store();if(S.vo)say('Голосовые сообщения включены')};
-$('q').value=S.q;$('qn').textContent=S.q;$('q').onchange=()=>{S.q=$('q').value.trim()||'3.2';$('qn').textContent=S.q;store();sched()};
+$('q').value=S.q;$('qn').textContent=S.q;$('q').onchange=()=>{S.q=$('q').value.trim()||'3.2';$('qn').textContent=S.q;store();sched();pushCfg({q:S.q})};
 document.querySelectorAll('.card').forEach((c,k)=>c.style.animationDelay=(k*0.06)+'s');
 
 let H=[];try{H=JSON.parse(localStorage.getItem('jkhist')||'[]').filter(p=>Date.now()-p.t<4*3600e3)}catch(e){}
@@ -524,16 +553,27 @@ const hm=h=>{if(!isFinite(h)||h<0)return'—';const m=Math.round(h*60);return m<
 const hhmm=d=>d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
 const clock=h=>hhmm(new Date(Date.now()+h*3600e3));
 const dkey=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dkey0=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const ddm=t=>new Date(t).toLocaleDateString('ru',{day:'numeric',month:'short'});
 const RM=matchMedia('(prefers-reduced-motion:reduce)');
 
-function tw(el,to,f){
-  const from=el._v??to;el._v=to;
-  if(RM.matches||from===to){el.textContent=f(to);return}
-  const t0=performance.now();
-  const step=t=>{if(el._v!==to)return;const k=Math.min(1,(t-t0)/700),e=1-(1-k)**3;el.textContent=f(from+(to-from)*e);if(k<1)requestAnimationFrame(step)};
-  requestAnimationFrame(step);
+// odometer: every digit is a vertical strip 0–9 that rolls to its value
+const escH=c=>c.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function roll(el,txt){
+  txt=String(txt);
+  if(RM.matches){el.textContent=txt;el._t=txt;return}
+  if(el._t===txt&&el.querySelector('.oc,.od'))return;
+  el._t=txt;el.setAttribute('aria-label',txt);
+  const sig=txt.replace(/\d/g,'0');let fresh=false;
+  if(el._sig!==sig||!el.querySelector('.oc,.od')||el.querySelectorAll('.os').length!==(txt.match(/\d/g)||[]).length){
+    el._sig=sig;fresh=true;
+    el.innerHTML=[...txt].map(c=>/\d/.test(c)?'<span class="od" aria-hidden="true"><span class="os">'+[0,1,2,3,4,5,6,7,8,9].map(d=>'<i>'+d+'</i>').join('')+'</span></span>':'<span class="oc" aria-hidden="true">'+(c===' '?'&nbsp;':escH(c))+'</span>').join('');
+  }
+  const st=[...el.querySelectorAll('.os')],ds=txt.match(/\d/g)||[];
+  const go=()=>st.forEach((x,i)=>{x.style.transitionDelay=((st.length-1-i)*.045)+'s';x.style.transform='translateY(-'+(+ds[i]*10)+'%)'});
+  if(fresh){el.offsetHeight;requestAnimationFrame(()=>requestAnimationFrame(go))}else go();
 }
+function tw(el,to,f){roll(el,f(to))}
 
 
 // schedule
@@ -560,7 +600,7 @@ function sched(){
   const cur=W0.find(([a,b])=>nm>=a&&nm<b);
   let next=W0.find(([a])=>a>nm),nextDay=0;
   if(!next&&W1.length){next=W1[0];nextDay=1}
-  const I=D?(mode==='dis'?-Iavg:ldU()/(EFF*VD)):null,usable=D?Math.max(0,D.rem-S.rs):null;
+  const I=D?(mode==='dis'?-Iavg:ldU()/(EFF*vRest(D))):null,usable=D?Math.max(0,D.rem-S.rs):null;
   if(cur){
     let end=cur[1];if(end===1440&&W1.length&&W1[0][0]===0)end=1440+W1[0][1];
     const h=(end-nm)/60;cd.textContent='Света нет до '+mmTxt(end%1440||1440)+' · ещё '+hm(h);
@@ -610,7 +650,7 @@ function decode(f,o){
         u32=k=>(f[k]|f[k+1]<<8|f[k+2]<<16|f[k+3]<<24)>>>0,i32=k=>f[k]|f[k+1]<<8|f[k+2]<<16|f[k+3]<<24;
   const n=24+o/2,cells=[];for(let k=0;k<n;k++)cells.push(u16(6+2*k)/1000);
   const o2=o*2;
-  return{cells,avg:u16(58+o)/1000,mos:(o?i16(112+o):i16(134))/10,
+  return{cells,avg:u16(58+o)/1000,mos:((o?[i16(112+o),i16(134+o2),i16(144+o2)]:[i16(134)]).find(x=>x!==0&&x>-300&&x<1300)??0)/10,mosRaw:o?[i16(112+o),i16(134+o2),i16(144+o2)]:[i16(134)],
     V:u32(118+o2)/1000,I:i32(126+o2)/1000,t1:i16(130+o2)/10,t2:i16(132+o2)/10,bal:i16(138+o2)/1000,
     soc:f[141+o2],rem:u32(142+o2)/1000,nom:u32(146+o2)/1000,cyc:u32(150+o2)};
 }
@@ -632,6 +672,7 @@ function handle(f){
     }
     if(!best){log('формат не распознан');return}
     off=best.o;log('выбран формат '+(off?'JK02 32S':'JK02 24S'));
+    log('температура ключей, варианты: '+decode(f,off).mosRaw.map(x=>x/10).join(' / '));
   }
   frames++;last=Date.now();
   show(decode(f,off));
@@ -641,7 +682,7 @@ function handle(f){
 function detect(I){
   const r=I<-1.5?'dis':I>1.5?'chg':'idle';
   if(r===cand)candN++;else{cand=r;candN=1}
-  if(!mode||(r!==mode&&candN>=3)){const was=mode;if(mode)log('режим: '+mode+' → '+r);mode=r;Iavg=I;return was?[was,r]:null}
+  if(!mode||(r!==mode&&candN>=(r==='dis'?8:3))){const was=mode;if(mode)log('режим: '+mode+' → '+r);mode=r;Iavg=I;return was?[was,r]:null}
   return null;
 }
 
@@ -649,6 +690,7 @@ function session(d,now){
   if(S.role==='rx')return sesShow(d,now);
   if(demoT)return sesShow(d,now,{t:now-2.3*3600e3,rem:121,v:58.5});
   if(mode==='dis'){if(!S.ses){S.ses={t:now,rem:d.rem,v:d.V,soc:d.soc};store()}}
+  else if(mode!=='dis'&&S.ses&&now-S.ses.t<180e3&&S.ses.rem-d.rem<1){S.ses=null;store()}
   else if(mode==='chg'&&S.ses){
     const used=S.ses.rem-d.rem,kwh=Math.max(0,used)*(S.ses.v+d.V)/2/1000;
     S.last={...S.ses,end:now,used,vEnd:d.V};
@@ -661,7 +703,7 @@ function session(d,now){
 }
 function sesShow(d,now,demo){
   const s=demo||S.ses||S.last,live=!!(demo||S.ses);
-  if(!s){$('ses').textContent='—';return}
+  if(!s){$('sesl').textContent='Отключения';roll($('ses'),'—');$('sesx').textContent='данные появятся при первом отключении';return}
   const used=live?s.rem-d.rem:s.used,end=live?now:s.end,h=(end-s.t)/3600e3,
         kwh=Math.max(0,used)*((s.v+(live?d.V:s.vEnd))/2)/1000;
   $('sesl').textContent=live?'За это отключение':'Прошлое отключение';
@@ -670,6 +712,8 @@ function sesShow(d,now,demo){
 }
 
 function lists(){
+  {const mo=dkey(0).slice(0,7),J=S.jr.filter(j=>dkey0(j.t).startsWith(mo)),hrs=J.reduce((a,j)=>a+(j.end-j.t)/3600e3,0),kwh=J.reduce((a,j)=>a+j.kwh,0);
+   $('js').innerHTML=J.length?'<div><b>'+J.length+'</b><span>отключений в этом месяце</span></div><div><b>'+fmt(hrs,0)+' ч</b><span>без света</span></div><div><b>'+fmt(kwh,1)+'</b><span>кВт·ч от батареи</span></div>':''}
   $('jr').innerHTML=S.jr.length?S.jr.slice(0,8).map((j,n)=>'<div class="row" style="animation-delay:'+n*.06+'s"><div>'+ddm(j.t)+' · '+hhmm(new Date(j.t))+'–'+hhmm(new Date(j.end))+'<br><span>'+hm((j.end-j.t)/3600e3)+' · '+fmt(j.used,0)+' А·ч · до '+j.soc+' %</span></div><b>'+fmt(j.kwh,1)+' кВт·ч</b></div>').join(''):'<div class="empty">Отключения будут записываться сюда сами, пока страница подключена к батарее.</div>';
   const c=S.cap;
   $('hl').innerHTML='<div class="row"><div>Отдаёт за полный разряд<br><span>от полной до отключения инвертора</span></div><b>'+(c.length?fmt(c[0].ah,0)+' А·ч':'—')+'</b></div>'+
@@ -678,7 +722,7 @@ function lists(){
   const days=Object.keys(S.cd).sort().slice(-14),mx=Math.max(30,...days.map(k=>S.cd[k].mv));
   $('cdb').innerHTML=days.map((k,n)=>'<i style="height:'+(S.cd[k].mv/mx*100)+'%;animation-delay:'+n*.05+'s" title="'+k+': '+S.cd[k].mv+' мВ при '+(S.cd[k].a||'—')+' А"></i>').join('');
   const lk=days[days.length-1];
-  $('cdx').textContent=lk?'Последний день: '+S.cd[lk].mv+' мВ при токе '+(S.cd[lk].a||'—')+' А, больше всех отличается ячейка '+String(S.cd[lk].cell).padStart(2,'0')+'. Считается только при ровной нагрузке, без скачков. Под большим током разница растёт — важно, чтобы она не росла от месяца к месяцу.':'Заполнится при работе под нагрузкой больше 10 А.';
+  $('cdx').textContent=lk?'Последний день: '+S.cd[lk].mv+' мВ при токе '+(S.cd[lk].a||'—')+' А, больше всех отличается ячейка '+String(S.cd[lk].cell).padStart(2,'0')+(S.cd[lk].r?' — это ≈'+fmt(S.cd[lk].r,1)+' мОм на всю разницу.':'.')+' Считается только при ровной нагрузке. Важно, чтобы мОм не росли от месяца к месяцу; после подтяжки болтов на ячейке 09 эта цифра покажет, помогло ли.':'Заполнится при работе под нагрузкой больше 10 А.';
 }
 
 function beep(){
@@ -689,7 +733,7 @@ function beep(){
 const ICO={chg:'M13 2 4 14h7l-1 8 9-12h-7z',dis:'M3 11 12 4l9 7M6 9v11h12V9M10 20v-6h4v6',idle:'M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4'};
 document.getElementById('ticks').innerHTML=Array.from({length:40},(_,k)=>{const a=k*9*Math.PI/180,r1=k%5?96.5:94.5,r2=99;return '<line x1="'+(100+r1*Math.sin(a)).toFixed(1)+'" y1="'+(100-r1*Math.cos(a)).toFixed(1)+'" x2="'+(100+r2*Math.sin(a)).toFixed(1)+'" y2="'+(100-r2*Math.cos(a)).toFixed(1)+'"/>'}).join('');
 function look(d){
-  const col={chg:['#3ddc84','#5aa2ff'],dis:['#ffb02e','#ff7a2e'],idle:['#9aa4ad','#cfd6dc']}[mode]||['#9aa4ad','#cfd6dc'];
+  const col={chg:['#3ddc84','#5aa2ff'],dis:['#ffb02e','#ff7a2e'],idle:['#45c4b0','#8d98f2']}[mode]||['#45c4b0','#8d98f2'];
   const low=d.soc<20;
   document.querySelector('.g1').setAttribute('stop-color',low?'#e8251a':col[0]);
   document.querySelector('.g2').setAttribute('stop-color',low?'#ff6a3d':col[1]);
@@ -751,32 +795,32 @@ function show(d,quiet){
   const da=(C*Math.min(100,d.soc)/100).toFixed(1)+' '+C.toFixed(1);$('ring').setAttribute('stroke-dasharray',da);$('ringGlow').setAttribute('stroke-dasharray',da);document.body.dataset.mode=mode;document.body.classList.toggle('low',d.soc<20);
   $('knob').style.transform='rotate('+(3.6*Math.min(100,d.soc))+'deg)';
   look(d);
-  $('socx').textContent='заряд '+d.soc+' % · '+fmt(d.rem,1)+' А·ч';
+  roll($('socx'),'заряд '+d.soc+' % · '+fmt(d.rem,1)+' А·ч');
   tw($('v'),d.V,x=>fmt(x,2)+' В');$('i').textContent=fmt(d.I,1)+' А';$('rem').textContent=fmt(usable,0)+' А·ч';
   $('lim').textContent='~'+kw(limW);
   const tm=$('time');tm.className='big';
   let loadOut=0,h=Infinity,bt2='';
   if(mode==='dis'){
     h=usable/Ib;loadOut=Math.max(0,-(Ifast??Iavg))*d.V*EFF;
-    $('mode').textContent='до отключения инвертора';tm.textContent=hm(h);if(h<0.5)tm.className='big low';
+    $('mode').textContent='до отключения инвертора';roll(tm,hm(h));if(h<0.5)tm.className='big low';
     $('when').textContent='примерно в '+clock(h);bt2='до отключения · в '+clock(h);
     $('ldl').textContent='Нагрузка сейчас (от батареи)';tw($('load'),loadOut,kw);
   }else{
-    const hf=mode==='chg'?chgH(S.fl-d.rem,Ib):0,ho=usable/(ldU()/(EFF*VD));
+    const hf=mode==='chg'?chgH(S.fl-d.rem,Ib):0,ho=usable/(ldU()/(EFF*vRest(d)));
     if(mode==='chg'){
-      $('mode').textContent='зарядка · до полной';tm.textContent=d.rem>=S.fl-1?'полная':hm(hf);
+      $('mode').textContent='зарядка · до полной';roll(tm,d.rem>=S.fl-1?'полная':hm(hf));
       $('when').textContent=d.rem>=S.fl-1?'дозарядка малым током':'примерно в '+clock(hf)+' · '+fmt(Ib,0)+' А';bt2='зарядка · до полной';
     }else{
-      $('mode').textContent='если отключат свет';tm.textContent=hm(ho);$('when').textContent='при нагрузке '+kw(ldU())+(!S.ldMan&&S.ldL?' — как в прошлый раз':'');bt2='хватит, если отключат свет';
+      $('mode').textContent='если отключат свет';roll(tm,hm(ho));$('when').textContent='при нагрузке '+kw(ldU())+(!S.ldMan&&S.ldL?' — как в прошлый раз':'');bt2='хватит, если отключат свет';
     }
-    $('ldl').textContent='Дом питается от сети';$('load').textContent=mode==='chg'?'+'+kw(Ib*d.V)+' в батарею':'батарея в покое';$('load')._v=undefined;
+    $('ldl').textContent='Дом питается от сети';roll($('load'),mode==='chg'?'+'+kw(Ib*d.V)+' в батарею':'батарея в покое');
   }
   const addW=Math.max(0,limW-loadOut);
   $('addw').textContent=kw(addW);
   $('mUse').style.width=Math.min(100,loadOut/limW*100)+'%';$('mFree').style.width=Math.min(100,addW/limW*100)+'%';
-  $('bTime').textContent=tm.textContent;$('bTime').className=h<0.5?'low':'';$('bSub').textContent=bt2;
+  roll($('bTime'),tm._t||'—');$('bTime').className=h<0.5?'low':'';$('bSub').textContent=bt2;
   $('board').classList.toggle('dis',mode==='dis');
-  $('bSoc').firstChild.textContent=d.soc+' %';$('bLoad').firstChild.textContent=mode==='dis'?kw(loadOut):'сеть';
+  roll($('bSocV'),d.soc+' %');roll($('bLoadV'),mode==='dis'?kw(loadOut):'сеть');
   flow(d,loadOut);session(d,now);sched();alarms(d,h);
   const live=d.cells.map((x,k)=>[x,k]).filter(c=>c[0]>0.5);
   const mn=Math.min(...live.map(c=>c[0])),mx=Math.max(...live.map(c=>c[0]));
@@ -790,7 +834,7 @@ function show(d,quiet){
   if(!quiet){lastIs.push(d.I);if(lastIs.length>5)lastIs.shift()}
   const steady=lastIs.length>=5&&Math.max(...lastIs)-Math.min(...lastIs)<3;
   if(!demoT&&S.role!=='rx'&&!quiet&&steady&&Math.abs(d.I)>=10){const k=dkey(0),cell=live.reduce((a,c)=>Math.abs(c[0]-d.avg)>Math.abs(a[0]-d.avg)?c:a)[1]+1;
-    if(!S.cd[k]||dmv>S.cd[k].mv){S.cd[k]={mv:dmv,cell,a:Math.round(Math.abs(d.I))};const ks=Object.keys(S.cd).sort();while(ks.length>30)delete S.cd[ks.shift()];store();lists()}}
+    if(!S.cd[k]||dmv>S.cd[k].mv){S.cd[k]={mv:dmv,cell,a:Math.round(Math.abs(d.I)),r:+(dmv/Math.abs(d.I)).toFixed(2)};const ks=Object.keys(S.cd).sort();while(ks.length>30)delete S.cd[ks.shift()];store();lists()}}
   if(!quiet&&!demoT)status(S.role==='tx'&&mq?.connected?'на связи · передаю':'на связи','on');
   if(!quiet&&!demoT){if(tr)onEvent(tr,d,h);if(S.role==='tx')txSend(d,now)}
 }
@@ -813,15 +857,15 @@ function money(){
   const e0=E[k0]||z,M=Object.keys(E).filter(k=>k.startsWith(mo)).reduce((a,k)=>({cD:a.cD+E[k].cD,cN:a.cN+E[k].cN,out:a.out+E[k].out}),{...z});
   tw($('m0'),cost(e0),grn);$('m0x').textContent=fmt((e0.cD+e0.cN)/1000,1)+' кВт·ч в батарею · ночью '+(e0.cD+e0.cN>0?Math.round(e0.cN/(e0.cD+e0.cN)*100):0)+' %';
   tw($('m1'),cost(M),grn);$('m1x').textContent=fmt((M.cD+M.cN)/1000,1)+' кВт·ч · дому отдано '+fmt(M.out*EFF/1000,1)+' кВт·ч';
-  const del=M.out*EFF/1000;
-  if(del>0.3){tw($('m2'),cost(M)/del,x=>fmt(x,2)+' грн')}else $('m2').textContent='—';
+  const del=M.out*EFF/1000,inK=(M.cD+M.cN)/1000,pIn=inK>0.2?cost(M)/inK:S.pd/CHG,pOut=pIn/EFF;
+  tw($('m2'),pOut,x=>fmt(x,2)+' грн');$('m2x').textContent=inK>0.2?'по тому, когда батарея заряжалась: ночью '+Math.round(M.cN/(M.cD+M.cN)*100)+' %':'по дневному тарифу, пока нет данных о зарядке';
   const days=[];for(let i=13;i>=0;i--){const dd=new Date();dd.setDate(dd.getDate()-i);const k=dd.getFullYear()+'-'+String(dd.getMonth()+1).padStart(2,'0')+'-'+String(dd.getDate()).padStart(2,'0');days.push([k,dd.getDate(),E[k]||z])}
   const mx=Math.max(1,...days.map(([,,e])=>cost(e)));
   $('mb').innerHTML=days.map(([k,dn,e],n)=>{const cn=e.cN*S.pd*S.pn/1000/CHG,cd=e.cD*S.pd/1000/CHG;return '<div title="'+k+': '+grn(cn+cd)+'"><i class="n" style="height:'+(cn/mx*100)+'%;animation-delay:'+n*.04+'s"></i><i class="d" style="height:'+(cd/mx*100)+'%;animation-delay:'+(n*.04+.1)+'s"></i><em>'+dn+'</em></div>'}).join('');
   const t=[];
   const save=M.cD*S.pd*(1-S.pn)/1000/CHG;
   if(save>1)t.push(['w','Днём в этом месяце батарея взяла '+fmt(M.cD/1000,1)+' кВт·ч. Если бы это было ночью, вышло бы на '+grn(save)+' дешевле.']);
-  if(del>0.3){const L=del*S.gl;t.push(['','В отключения батарея отдала дому '+fmt(del,1)+' кВт·ч. Генератором это ~'+fmt(L,1)+' л бензина ≈ '+grn(L*S.fu)+' — против '+grn(cost(M))+' за зарядку.'])}
+  if(del>0.3){const L=del*S.gl;t.push(['','В отключения батарея отдала дому '+fmt(del,1)+' кВт·ч. Генератором это ~'+fmt(L,1)+' л бензина ≈ '+grn(L*S.fu)+', а из сети через батарею — около '+grn(del*pOut)+'.'])}
   if(!t.length)t.push(['','Данные накапливаются, пока приложение подключено к батарее. Через день-два здесь появятся выводы и сравнение с генератором.']);
   $('tips').innerHTML=t.map(([c,x],n)=>'<div class="tip '+c+'" style="animation-delay:'+n*.08+'s">'+x+'</div>').join('');
 }
@@ -971,19 +1015,21 @@ async function mqStart(){
 function txSend(d,now){
   if(!mq?.connected||now-txT<5000)return;txT=now;txN++;
   const live=d.cells.filter(x=>x>0.5);
-  mq.publish(T('now'),JSON.stringify({t:now,d:{...d,cells:live},mode,Iavg,Ifast,cfg:{rs:S.rs,fl:S.fl,ld:S.ld,ldL:S.ldL,ldMan:S.ldMan,im:S.im,am:S.am,q:S.q},ses:S.ses,last:S.last,sch:S.sch}),{retain:true});
+  mq.publish(T('now'),JSON.stringify({t:now,d:{...d,cells:live},mode,Iavg,Ifast,cfg:Object.fromEntries(CK.map(k=>[k,S[k]])),ses:S.ses,last:S.last,sch:S.sch}),{retain:true});
   if(now-txH>60e3){txH=now;mq.publish(T('h'),JSON.stringify(H),{retain:true});mq.publish(T('s'),JSON.stringify({jr:S.jr,cap:S.cap,cd:S.cd,en:S.en}),{retain:true})}
   ui();
 }
 function onMsg(topic,buf){
   let m;try{m=JSON.parse(new TextDecoder().decode(buf))}catch(e){return}
   const k=topic.split('/').pop();
-  if(S.role==='tx'&&k==='cmd'&&m.sch){S.sch={...S.sch,...m.sch};store();loadSch();tlSig='';sched();log('график получен с телефона просмотра');return}
+  if(S.role==='tx'&&k==='cmd'){if(m.sch){S.sch={...S.sch,...m.sch};loadSch();tlSig='';sched();log('график получен с телефона просмотра')}
+    if(m.cfg){for(const x of CK)if(x in m.cfg)S[x]=m.cfg[x];fillCfg();refresh();money();log('настройки получены с телефона просмотра')}
+    store();txT=0;return}
   if(S.role!=='rx')return;
   if(k==='h'&&Array.isArray(m)){H=m;draw();return}
   if(k==='s'){S.jr=m.jr||[];S.cap=m.cap||[];S.cd=m.cd||{};S.en=m.en||{};lists();money();return}
   if(k==='now'&&m.d){
-    rxLast=m.t;mode=m.mode;Iavg=m.Iavg;Ifast=m.Ifast??m.Iavg;Object.assign(S,m.cfg||{});S.ses=m.ses;S.last=m.last;
+    rxLast=m.t;mode=m.mode;Iavg=m.Iavg;Ifast=m.Ifast??m.Iavg;{const c=m.cfg||{},t=Date.now();for(const k in c)if(!(cfgHold[k]&&t-cfgHold[k]<20e3))S[k]=c[k];fillCfg()}S.ses=m.ses;S.last=m.last;
     if(m.sch&&document.activeElement!==$('s0')&&document.activeElement!==$('s1')){S.sch=m.sch;loadSch();tlSig=''}
     $('qn').textContent=S.q;show(m.d,true);ui();
   }
@@ -1035,6 +1081,13 @@ const hv=location.hash.match(/^#v-([a-z0-9]{8,})$/i);
 if(hv){$('rxKey').value=hv[1];$('rxGo').onclick()}else if(S.role)startRole();
 
 $('tx0').onclick=()=>$('toast').classList.remove('on');
+const KEEP=['role','key','devId','devName','nt','vo'];
+const backup=()=>JSON.stringify({app:'jkmon',v:1,t:Date.now(),S:Object.fromEntries(Object.entries(S).filter(([k])=>!KEEP.includes(k))),H},null,0);
+$('bkS').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='battery-backup-'+dkey(0)+'.json';document.body.appendChild(a);a.click();a.remove();$('bkM').textContent='Файл сохранён в «Загрузки».'}catch(e){$('bkM').textContent='Скачать не получилось — нажмите «Скопировать».'}};
+$('bkC').onclick=()=>{navigator.clipboard?.writeText(backup()).then(()=>$('bkM').textContent='Копия скопирована — вставьте её себе в Telegram «Избранное».').catch(()=>$('bkM').textContent='Скопировать не получилось.')};
+$('bkF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='jkmon'||!j.S)throw new Error('не тот файл');
+  for(const k in j.S)if(!KEEP.includes(k))S[k]=j.S[k];store();if(Array.isArray(j.H))try{localStorage.setItem('jkhist',JSON.stringify(j.H))}catch(x){}
+  $('bkM').textContent='Восстановлено, перезапускаю…';setTimeout(()=>location.reload(),800)}catch(x){$('bkM').textContent='Не получилось: '+x.message}};
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'}):null;
 document.querySelectorAll('.card').forEach(c=>io?io.observe(c):c.classList.add('in'));
 sched();lists();draw();money();if(S.role!=='rx')auto();
