@@ -265,6 +265,23 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
 </section>
 
 <style>
+.gen{margin-top:12px}.gen .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.gen .row2 button{flex:1;min-width:180px}
+#genSt{font-size:16px;margin-top:6px}#genSt.on{color:var(--amb);font-weight:600}
+</style>
+<section class="card gen">
+  <div class="shd"><h2>Генератор</h2><span class="lbl" id="genl"></span></div>
+  <div id="genSt">Не работает.</div>
+  <div class="mg" id="genNow" style="display:none">
+    <div class="mt"><div class="lbl">Работает</div><div class="big" id="g0">—</div><small id="g0x">&nbsp;</small></div>
+    <div class="mt"><div class="lbl">Выработал примерно</div><div class="big" id="g1">—</div><small>зарядка батареи + обычная нагрузка дома</small></div>
+    <div class="mt"><div class="lbl">Топливо примерно</div><div class="big" id="g2">—</div><small id="g2x">&nbsp;</small></div>
+  </div>
+  <div class="row2"><button id="genB">Генератор запущен</button><button class="ghost" id="genOil">Масло заменено</button></div>
+  <div class="rows" id="genJ"></div>
+  <div class="hint">Нажмите кнопку, когда запустили или остановили генератор. Приложение напомнит про ток заряда (пункт 11: 20 А на генераторе, 40 А от сети), посчитает моточасы, топливо и деньги, и предупредит, если батарея при работающем генераторе начнёт разряжаться — значит, он заглох или кончился бензин. Масло — каждые 50 моточасов.</div>
+</section>
+
+<style>
 .hist{margin-top:12px}
 .hh{display:flex;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;align-items:baseline}
 #chart{width:100%;height:180px;display:block;margin-top:8px}
@@ -286,20 +303,26 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
 .c u{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,color-mix(in srgb,var(--grn) 34%,transparent),color-mix(in srgb,var(--grn) 10%,transparent));transition:height 1.2s cubic-bezier(.2,.8,.2,1);text-decoration:none}
 .c small{position:relative;color:var(--mute);font-size:12px;display:block}
 .c b{position:relative;font-size:15px}
-.c.mn{border-color:var(--red)}.c.mn b{color:var(--red)}
+.c.mn{border-color:var(--red)}.c.mn b{color:var(--red)}.c.mn.s{border-color:color-mix(in srgb,var(--amb) 55%,transparent)}.c.mn.s b{color:inherit}.c.mx.s{border-color:color-mix(in srgb,var(--blue) 45%,transparent)}.c.mx.s b{color:inherit}
 .c.mx{border-color:var(--blue)}.c.mx b{color:var(--blue)}
+.c.lo{border-color:color-mix(in srgb,var(--amb) 45%,var(--line))}.c.hi{border-color:color-mix(in srgb,var(--blue) 45%,var(--line))}
+.c.warn{border-color:var(--amb);border-width:2px}.c.warn b{color:var(--amb)}.c.bad{border-color:var(--red);border-width:2px}.c.bad b{color:var(--red)}
+#dl.warn{color:var(--amb)}#dl.bad{color:var(--red)}
+.clg{font-size:13px;color:var(--mute);margin-top:10px}.clg i{display:inline-block;width:10px;height:10px;border-radius:3px;border:2px solid;margin:0 4px 0 10px;vertical-align:-1px}
 .temps{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font-size:15px}
 .temps span{color:var(--mute)}
 </style>
 <section class="card cells">
   <div class="chead"><h2>Ячейки</h2><div>Разница <b id="dl">—</b> · средн. <b id="av">—</b></div></div>
   <div class="grid" id="grid"></div>
+  <div class="clg"><i style="border-color:color-mix(in srgb,var(--amb) 45%,var(--line))"></i>самая низкая<i style="border-color:color-mix(in srgb,var(--blue) 45%,var(--line))"></i>самая высокая<i style="border-color:var(--amb)"></i>заметная разница<i style="border-color:var(--red)"></i>серьёзная</div>
   <div class="temps">
     <div><span>Датчик 1</span> <b id="t1">—</b></div>
     <div><span>Датчик 2</span> <b id="t2">—</b></div>
     <div><span>Ключи BMS</span> <b id="tm">—</b></div>
     <div><span>Балансир</span> <b id="bl">—</b></div>
     <div><span>Циклы</span> <b id="cy">—</b></div>
+    <div><span>Заряд по BMS</span> <b id="sb">—</b></div>
   </div>
 </section>
 
@@ -394,8 +417,6 @@ pre{font-size:13px;white-space:pre-wrap;background:var(--bg);border-radius:12px;
   <h2>Настройки</h2>
   <div class="sg">
     <div><label for="q">Очередь</label><input type="text" id="q" maxlength="6"></div>
-    <div><label for="rs">Остаётся в батарее при отключении инвертора, А·ч</label><input type="number" id="rs" min="0" max="60" step="1"></div>
-    <div><label for="fl">Полная батарея по BMS, А·ч</label><input type="number" id="fl" min="10" max="400" step="1"></div>
     <div><label for="ld">Обычная нагрузка дома, Вт (иначе берётся из прошлого отключения)</label><input type="number" id="ld" min="50" max="5000" step="50"></div>
     <div><label for="im">Безопасный ток батареи, А</label><input type="number" id="im" min="10" max="100" step="5"></div>
     <div><label for="am">Предупредить за, мин</label><input type="number" id="am" min="5" max="120" step="5"></div>
@@ -417,7 +438,7 @@ pre{font-size:13px;white-space:pre-wrap;background:var(--bg);border-radius:12px;
   <div class="acts" style="margin-top:8px"><button class="ghost" id="bkS">Скачать копию</button><button class="ghost" id="bkC">Скопировать</button><label class="ghost bkl" for="bkF">Восстановить из файла</label><input type="file" id="bkF" accept=".json,application/json" hidden></div>
   <div class="hint" id="bkM"></div>
 </section>
-<p class="note">Время считается по средней нагрузке за ~2 минуты, до отключения инвертора на 48 В. Пароль BMS не нужен — страница только читает данные. Перед подключением закройте приложение JK BMS: батарея держит одно подключение. Журнал и график хранятся только на этом телефоне. <b>Версия 26</b>.</p>
+<p class="note">Время считается по средней нагрузке за ~2 минуты, до отключения инвертора на 48 В. Пароль BMS не нужен — страница только читает данные. Перед подключением закройте приложение JK BMS: батарея держит одно подключение. Журнал и график хранятся только на этом телефоне. <b>Версия 29</b>.</p>
 <section id="msgs">
 <div class="bar" id="demob">Сейчас показан пример с придуманными цифрами — это не ваша батарея. Нажмите «Подключить», чтобы увидеть настоящие данные.</div>
 <div class="bar" id="nobt"><b>Bluetooth в этом окне недоступен</b><span id="nobtx"></span></div>
@@ -599,20 +620,74 @@ body.low #sky i:nth-child(1){background:radial-gradient(closest-side,color-mix(i
 <script>
 {
 const $=id=>document.getElementById(id);
-const VER=26,EFF=0.9,C=2*Math.PI*86;
+const VER=29,EFF=0.9,C=2*Math.PI*86;
 // VD: average pack voltage over a full discharge, measured 9 Dec (6.2 kWh / 113 Ah = 54.9 V)
 const VD=55;
 const ldU=()=>S.ldMan?S.ld:(S.ldL||S.ld);
 // average voltage over the rest of a discharge: from now (max 58.5) to the cut-off region (~51 V average near the end)
 const vRest=d=>Math.min(VD,(Math.min(d.V,58.5)+51)/2);
 // time to full: constant current until ~15 Ah short of full, then the current tapers (~0.5 h time constant)
+// battery round trip (energy out / energy in, DC): charging near 57 V, discharging near 55 V
+const RT=0.95;
+// How much the battery gives from full (58.5 V at rest) to the inverter cut-off (48 V under load), in А·ч counted by
+// the BMS. No fixed number: it is learned from this battery and gets more exact with every deep outage.
+//  'cut'   an outage that really reached the cut-off — measured
+//  'curve' the deepest outage's voltage (corrected for the drop under current) carried on to the cut-off voltage
+//  'bms'   until then: BMS counter at full minus what it showed at the last cut-off (8 А·ч until there is one)
+// and never less than the most an outage has already taken without reaching the cut-off.
+const CUTV=48.0,RP0=0.025;
+function capInfo(){
+  if(S.role==='rx'&&S.capTx)return S.capTx;
+  const lb=S.capLB||0;let ah,src,t=null;
+  if(S.cu){ah=S.cu.ah;src=S.cu.src;t=S.cu.t}else{ah=(S.rf??124)-(S.rsB??8);src='bms'}
+  if(ah<lb){ah=lb;if(src!=='cut')src='lb'}
+  return{U:Math.round(ah*10)/10,src,t,lb,R:S.Rp||null}}
+// during an outage that goes past the estimate, the capacity is at least what has gone plus a little — never 0 % while it still runs
+let capLive=null;
+const capU=()=>Math.max(capInfo().U,capLive||0);
+const FL=()=>S.rs+capU();
+// remaining charge: what has gone since the battery last stood full, taken from the capacity above.
+// d.rem becomes "reserve + usable left", d.soc the percent of usable left; the BMS's own numbers stay in remB / socB.
+function aug(d){
+  if(d.remB!=null)return d;
+  d.remB=d.rem;d.socB=d.soc;
+  if(!demoT&&S.role!=='rx'&&d.V>=58.2&&Math.abs(d.I)<3&&S.rf!==d.rem){S.rf=d.rem;S.rfT=Date.now()}
+  let U=capInfo().U;const def=S.rf!=null?Math.max(0,S.rf-d.remB):Math.max(0,U-(d.remB-(S.rsB??8)));
+  if(S.role!=='rx'&&mode==='dis'&&def>U-3)U=def+3;capLive=S.role!=='rx'&&mode==='dis'?U:null;
+  const left=Math.max(0,U-def);
+  d.def=def;d.rem=S.rs+left;d.soc=Math.max(0,Math.min(100,Math.round(left/U*100)));
+  return d}
+// capacity from the voltage curve of the deepest outage: open-circuit-like voltage = V + I·R; a straight line through
+// its last 1.5 V, carried on to the cut-off (48 V + I·R); only when that is at most 1.5 V further down
+function capCurve(){
+  const R=S.Rp||RP0;let best=null;
+  for(const o of S.dv||[]){
+    const P=o.p.map(([m,df,V,Id])=>[df,V+Id*R,Id]),vmin=Math.min(...P.map(p=>p[1]));if(vmin>51.5)continue;
+    const Q=P.filter(p=>p[1]<=vmin+1.5);if(Q.length<8)continue;
+    const n=Q.length,mx=Q.reduce((a,p)=>a+p[1],0)/n,my=Q.reduce((a,p)=>a+p[0],0)/n,
+          sxx=Q.reduce((a,p)=>a+(p[1]-mx)**2,0),sxy=Q.reduce((a,p)=>a+(p[1]-mx)*(p[0]-my),0);if(sxx<0.05)continue;
+    const b=sxy/sxx,Id=Q.map(p=>p[2]).sort((x,y)=>x-y)[n>>1],vt=CUTV+Id*R,dmax=Math.max(...P.map(p=>p[0]));
+    if(!(b<0)||vmin-vt>1.5)continue;const ah=my+b*(vt-mx);if(ah<dmax)continue;
+    if(!best||dmax>best.dmax)best={ah:Math.round(ah),dmax,t:o.t}}
+  return best}
+// hours until the cut-off from how fast the voltage is falling (last 12 minutes) — near the end this beats any counter
+function vTime(d){
+  if(mode!=='dis'||d.V>50.5||!S.dvc)return null;const R=S.Rp||RP0,P=S.dvc.p.slice(-12);if(P.length<5)return null;
+  const X=P.map(p=>p[0]),Y=P.map(p=>p[2]+p[3]*R),n=P.length,mx=X.reduce((a,b)=>a+b)/n,my=Y.reduce((a,b)=>a+b)/n,
+        sxx=X.reduce((a,x)=>a+(x-mx)**2,0),sl=sxx?X.reduce((a,x,k)=>a+(x-mx)*(Y[k]-my),0)/sxx:0;
+  if(sl>-0.003)return null;const Id=-d.I;return Math.max(0,(d.V+Id*R-(CUTV+Id*R))/(-sl)/60)}
+// current with the BMS zero offset (~0.4 A) ignored
+const I0=I=>Math.abs(I)<0.5?0:I;
+// average current drawn over the rest of the discharge: the house takes constant power, so the current grows as the voltage falls
+const drawA=d=>mode==='dis'?Math.max(0.5,-Iavg)*d.V/vRest(d):ldU()/(EFF*vRest(d));
 const chgH=(q,I)=>q<=1?0:q>15?(q-15)/Math.max(1,I)+0.5*Math.log(15):0.5*Math.log(q);
-const S={q:'3.2',rs:8,fl:121,ld:800,im:85,am:30,gp:30,pd:4.32,pn:0.5,hn:23,hd:7,fu:80,gl:0.7,vo:false,en:{},ses:null,last:null,jr:[],cap:[],cd:{},sch:{},ht:true,tipS:{},schA:true,schM:{},schP:{},schU:null};
+const S={q:'3.2',rs:8,fl:124,ld:800,im:85,am:30,gp:30,pd:4.32,pn:0.5,hn:23,hd:7,fu:80,gl:0.7,vo:false,en:{},ses:null,last:null,jr:[],cap:[],cd:{},sch:{},ht:true,tipS:{},schA:true,schM:{},schP:{},schU:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem('jkmon')||'{}'))}catch(e){}
+S.rs=8;S.capLB=Math.max(S.capLB||0,...(S.jr||[]).map(j=>j.used||0));
 if(S.cdv!==2){S.cd={};S.cdv=2}
 if(S.last&&S.last.end-S.last.t<180e3)S.last=null;
 const store=()=>{try{localStorage.setItem('jkmon',JSON.stringify(S))}catch(e){}};
-const CK=['rs','fl','ld','ldL','ldMan','im','am','gp','pd','pn','hn','hd','fu','gl','q','ht'],NK=['rs','fl','ld','im','am','gp','pd','pn','hn','hd','fu','gl'];
+const CK=['ld','ldL','ldMan','im','am','gp','pd','pn','hn','hd','fu','gl','q','ht'],NK=['ld','im','am','gp','pd','pn','hn','hd','fu','gl'];
 let cfgHold={};
 let dirty=false,ackWait=null;
 const svMsg=(t,c)=>{$('svM').textContent=t;$('svM').className='hint '+(c||'')};
@@ -736,14 +811,14 @@ let tlSig='';
 
 // is there grid power right now? judged by the battery: discharging = no light, charging or resting = light
 const fresh=()=>!!D&&(demoT||(S.role==='rx'?rxLast&&Date.now()-rxLast<60e3:Date.now()-last<60e3));
-const gridNow=()=>!fresh()?null:mode==='dis'?false:mode==='chg'||mode==='idle'?true:null;
+const gridNow=()=>!fresh()||S.gen?null:mode==='dis'?false:mode==='chg'||mode==='idle'?true:null;
 // charge after h hours at current I: constant current, then the last 15 А·ч taper off (time constant 0.5 h) — same model as chgH
-const chgAt=(h,I)=>{if(!D)return 0;if(!(I>0))return D.rem;const q=Math.max(0,S.fl-D.rem);if(q<=15)return S.fl-q*Math.exp(-h/0.5);const t=(q-15)/I;return h<=t?D.rem+I*h:S.fl-15*Math.exp(-(h-t)/0.5)};
-const pct=r=>D&&D.nom>0?Math.min(100,Math.round(r/D.nom*100)):null;
+const chgAt=(h,I)=>{if(!D)return 0;if(!(I>0))return D.rem;const F=FL(),q=Math.max(0,F-D.rem);if(q<=15)return F-q*Math.exp(-h/0.5);const t=(q-15)/I;return h<=t?D.rem+I*h:F-15*Math.exp(-(h-t)/0.5)};
+const pct=r=>Math.max(0,Math.min(100,Math.round((r-S.rs)/capU()*100)));
 // charging plan until the next scheduled outage (min = minutes from now, or null)
 function chgPlan(min){
   if(!D||gridNow()!==true)return'';
-  const q=Math.max(0,S.fl-D.rem),I=mode==='chg'&&Iavg>1?Iavg:0,tail=0.5*Math.log(15);
+  const q=Math.max(0,FL()-D.rem),I=mode==='chg'&&Iavg>1?Iavg:0,tail=0.5*Math.log(15);
   if(q<=1)return min!=null?'Батарея полная — к отключению готова.':'';
   if(min==null)return I?'До полной ~'+hm(chgH(q,I))+', примерно к '+clock(chgH(q,I))+'.':'';
   const h=min/60;
@@ -754,7 +829,7 @@ function chgPlan(min){
     if(Ir<=40&&Ir>I+2)t+=' Чтобы успеть полностью, нужен ток заряда <b>'+Math.ceil(Ir/5)*5+' А</b> (пункт 11 инвертора).';
     else if(Ir>40&&I<38)t+=' На 40 А (пункт 11) будет ~'+pct(chgAt(h,40))+' %.';
     return t}
-  return'Батарея не заряжается: '+(D.rem<S.fl-5?'проверьте, что инвертор заряжает от сети.':'почти полная.')}
+  return'Батарея не заряжается: '+(D.rem<FL()-5?'проверьте, что инвертор заряжает от сети.':'почти полная.')}
 // home tips: while there is light, when to run heavy appliances; shortly before an outage, what to finish
 function homeTip(){
   if(!S.ht||gridNow()!==true)return null;
@@ -794,7 +869,7 @@ function sched(){
   const cur=W0.find(([a,b])=>nm>=a&&nm<b);
   let next=W0.find(([a])=>a>nm),nextDay=0;
   if(!next&&W1.length){next=W1[0];nextDay=1}
-  const I=D?(mode==='dis'?-Iavg:ldU()/(EFF*vRest(D))):null,usable=D?Math.max(0,D.rem-S.rs):null,g=gridNow();
+  const I=D?drawA(D):null,usable=D?Math.max(0,D.rem-S.rs):null,g=gridNow();
   if(cur&&g===true){
     let end=cur[1];if(end===1440&&W1.length&&W1[0][0]===0)end=1440+W1[0][1];
     let nx=next,nd=nextDay;if(nx&&nd&&cur[1]===1440&&nx[0]===0){nx=W1[1];}
@@ -816,7 +891,7 @@ function sched(){
     const ta=nextDay*1440+next[0],dur=(next[1]-next[0])/60,h=(ta-nm)/60;
     cd.textContent='Отключение '+(nextDay?'завтра ':'')+'в '+mmTxt(next[0])+' · через '+hm(h)+' · на '+hm(dur);
     if(D){const rs=mode==='chg'?chgAt(h,Iavg):D.rem,u=Math.max(0,rs-S.rs),need=dur*ldU()/(EFF*VD);
-      if(u>=need){vd.className='ok';vd.textContent='К началу будет ~'+fmt(rs,0)+' А·ч — при '+kw(ldU())+' хватит с запасом ~'+hm(u/(ldU()/(EFF*VD))-dur)}
+      if(u>=need){vd.className='ok';vd.textContent='К началу будет ~'+pct(rs)+' % — при '+kw(ldU())+' хватит с запасом ~'+hm(u/(ldU()/(EFF*VD))-dur)}
       else{vd.className='bad';vd.textContent='При '+kw(ldU())+' не хватит. Держите нагрузку до '+kw(u/dur*VD*EFF)}
       $('plan').innerHTML=chgPlan(ta-nm)}
     else vd.textContent='Подключите батарею — посчитаю, хватит ли её';
@@ -855,7 +930,7 @@ function decode(f,o){
         u32=k=>(f[k]|f[k+1]<<8|f[k+2]<<16|f[k+3]<<24)>>>0,i32=k=>f[k]|f[k+1]<<8|f[k+2]<<16|f[k+3]<<24;
   const n=24+o/2,cells=[];for(let k=0;k<n;k++)cells.push(u16(6+2*k)/1000);
   const o2=o*2;
-  return{cells,avg:u16(58+o)/1000,mos:((o?[i16(112+o),i16(134+o2),i16(144+o2)]:[i16(134)]).find(x=>x!==0&&x>-300&&x<1300)??0)/10,mosRaw:o?[i16(112+o),i16(134+o2),i16(144+o2)]:[i16(134)],
+  return{cells,avg:u16(58+o)/1000,mos:(o?i16(112+o2):i16(134))/10,mosRaw:o?[i16(112+o2),i16(112+o),i16(144+o2)]:[i16(134)],
     V:u32(118+o2)/1000,I:i32(126+o2)/1000,t1:i16(130+o2)/10,t2:i16(132+o2)/10,bal:i16(138+o2)/1000,
     soc:f[141+o2],rem:u32(142+o2)/1000,nom:u32(146+o2)/1000,cyc:u32(150+o2)};
 }
@@ -894,14 +969,18 @@ function detect(I){
 function session(d,now){
   if(S.role==='rx')return sesShow(d,now);
   if(demoT)return sesShow(d,now,{t:now-2.3*3600e3,rem:121,v:58.5});
-  if(mode==='dis'){if(!S.ses){S.ses={t:now,rem:d.rem,v:d.V,soc:d.soc};store()}}
-  else if(mode!=='dis'&&S.ses&&now-S.ses.t<180e3&&S.ses.rem-d.rem<1){S.ses=null;store()}
-  else if(mode==='chg'&&S.ses){
-    const used=S.ses.rem-d.rem,kwh=Math.max(0,used)*(S.ses.v+d.V)/2/1000;
-    S.last={...S.ses,end:now,used,vEnd:d.V};
+  if(mode==='dis'){if(!S.ses){S.ses={t:now,rem:d.rem,remB0:d.remB,v:d.V,soc:d.soc,vl:d.V,vm:d.V};store()}else{S.ses.vl=d.V;S.ses.vm=Math.min(S.ses.vm||d.V,d.V);S.ses.rl=d.remB}}
+  else if(S.ses&&now-S.ses.t<180e3&&(S.ses.remB0??S.ses.rem)-d.remB<1){S.ses=null;S.dvc=null;store()}
+  else if(S.ses){
+    const rEnd=S.ses.rl??d.remB,used=Math.max(0,(S.ses.remB0??S.ses.rem)-rEnd),vE=S.ses.vl||d.V,kwh=Math.max(0,used)*(S.ses.v+vE)/2/1000;
+    S.last={...S.ses,end:now,used,vEnd:vE,cut:mode==='idle'&&vE<=48.8};
     {const hh=(now-S.ses.t)/3600e3;if(hh>0.5&&kwh>0.2)S.ldL=Math.round(kwh*1000/hh*EFF/10)*10}
     if(now-S.ses.t>10*60e3){S.jr.unshift({t:S.ses.t,end:now,used,kwh,soc:d.soc});S.jr=S.jr.slice(0,30)}
-    if(S.ses.rem>=S.fl-3&&d.rem<=S.rs+6){S.cap.unshift({t:now,ah:used});S.cap=S.cap.slice(0,20)}
+    {const P=S.dvc?.p||[],dmax=Math.max(d.def||0,...P.map(p=>p[1]));
+     if(S.last.cut){if(d.remB>=0&&d.remB<60)S.rsB=d.remB;if(S.rf!=null&&d.def>20){S.cu={ah:Math.round(d.def),src:'cut',t:now};log('ёмкость измерена: батарея дошла до отключения инвертора, отдала '+Math.round(d.def)+' А·ч от полной')}}
+     else S.capLB=Math.max(S.capLB||0,dmax);
+     if(S.dvc&&P.length>=10){S.dv=[S.dvc,...(S.dv||[])].slice(0,4)}S.dvc=null;
+     const c=capCurve();if(c&&S.cu?.src!=='cut'){S.cu={ah:c.ah,src:'curve',t:c.t};log('ёмкость по кривой напряжения: ~'+c.ah+' А·ч')}}
     S.ses=null;store();lists();
   }
   sesShow(d,now);
@@ -909,7 +988,7 @@ function session(d,now){
 function sesShow(d,now,demo){
   const s=demo||S.ses||S.last,live=!!(demo||S.ses);
   if(!s){$('sesl').textContent='Отключения';roll($('ses'),'—');$('sesx').textContent='данные появятся при первом отключении';return}
-  const used=live?s.rem-d.rem:s.used,end=live?now:s.end,h=(end-s.t)/3600e3,
+  const used=live?(s.remB0??s.rem)-(d.remB??d.rem):s.used,end=live?now:s.end,h=(end-s.t)/3600e3,
         kwh=Math.max(0,used)*((s.v+(live?d.V:s.vEnd))/2)/1000;
   $('sesl').textContent=live?'За это отключение':'Прошлое отключение';
   tw($('ses'),kwh,x=>fmt(x,1)+' кВт·ч');
@@ -921,9 +1000,12 @@ function lists(){
    $('js').innerHTML=J.length?'<div><b>'+J.length+'</b><span>отключений в этом месяце</span></div><div><b>'+fmt(hrs,0)+' ч</b><span>без света</span></div><div><b>'+fmt(kwh,1)+'</b><span>кВт·ч от батареи</span></div>':''}
   $('jr').innerHTML=S.jr.length?S.jr.slice(0,8).map((j,n)=>'<div class="row" style="animation-delay:'+n*.06+'s"><div>'+ddm(j.t)+' · '+hhmm(new Date(j.t))+'–'+hhmm(new Date(j.end))+'<br><span>'+hm((j.end-j.t)/3600e3)+' · '+fmt(j.used,0)+' А·ч · до '+j.soc+' %</span></div><b>'+fmt(j.kwh,1)+' кВт·ч</b></div>').join(''):'<div class="empty">Отключения будут записываться сюда сами, пока страница подключена к батарее.</div>';
   const c=S.cap;
-  $('hl').innerHTML='<div class="row"><div>Отдаёт за полный разряд<br><span>от полной до отключения инвертора</span></div><b>'+(c.length?fmt(c[0].ah,0)+' А·ч':'—')+'</b></div>'+
-    '<div class="row"><div>Проверка 9 декабря<br><span>точка отсчёта</span></div><b>113 А·ч</b></div>'+
-    (c.length>1?'<div class="row"><div>Первая запись здесь<br><span>'+ddm(c[c.length-1].t)+'</span></div><b>'+fmt(c[c.length-1].ah,0)+' А·ч</b></div>':'');
+  const ci=capInfo(),src={cut:'измерено '+(ci.t?ddm(ci.t):'')+': батарея дошла до отключения инвертора',curve:'по кривой напряжения отключения '+(ci.t?ddm(ci.t):'')+'; точно станет, когда батарея хоть раз дойдёт до отключения',bms:'пока оценка по счётчику BMS; уточнится сама после глубокого отключения',lb:'не меньше: столько уже отдавала, не дойдя до отключения'}[ci.src];
+  $('hl').innerHTML='<div class="row"><div>Отдаёт от полной до отключения инвертора<br><span>'+src+'</span></div><b>'+fmt(ci.U,0)+' А·ч</b></div>'+
+    (ci.lb?'<div class="row"><div>Самое глубокое отключение<br><span>столько батарея уже отдала за одно отключение</span></div><b>'+fmt(ci.lb,0)+' А·ч</b></div>':'')+
+    (ci.R?'<div class="row"><div>Сопротивление батареи с проводами<br><span>по скачкам напряжения при включении нагрузки; не должно расти</span></div><b>'+fmt(ci.R*1000,0)+' мОм</b></div>':'')+
+    (()=>{const R=S.rd||{},ks=Object.keys(R).sort();if(!ks.length)return'';const l=R[ks[ks.length-1]],o=ks.length>7?R[ks[ks.length-8]]:null;
+      return'<div class="row"><div>Разница банок в покое, полная<br><span>'+(o?'неделю назад '+o.mv+' мВ · ':'')+'норма до 15 мВ · больше всех банка '+String(l.cell).padStart(2,'0')+'</span></div><b>'+l.mv+' мВ</b></div>'})();
   const days=Object.keys(S.cd).sort().slice(-14),mx=Math.max(30,...days.map(k=>S.cd[k].mv));
   $('cdb').innerHTML=days.map((k,n)=>'<i style="height:'+(S.cd[k].mv/mx*100)+'%;animation-delay:'+n*.05+'s" title="'+k+': '+S.cd[k].mv+' мВ при '+(S.cd[k].a||'—')+' А"></i>').join('');
   const lk=days[days.length-1];
@@ -962,7 +1044,7 @@ function flow(d,loadOut){
   $('qBat').setAttribute('fill',mode==='dis'?'var(--amb)':'var(--acc)');
   $('wHouse').textContent=mode==='dis'?kw(loadOut):'';
   $('wBat').textContent=mode==='dis'?'отдаёт '+kw(pb):mode==='chg'?'берёт '+kw(pb):'в покое';
-  $('wBat2').textContent=fmt(d.I,1)+' А · '+d.soc+' %';
+  $('wBat2').textContent=fmt(I0(d.I),1)+' А · '+d.soc+' %';
   $('flowl').textContent=mode==='dis'?'Света нет — дом питается от батареи':mode==='chg'?'Свет есть — дом от сети, батарея заряжается':'Свет есть — дом от сети, батарея в покое';
   $('lev').style.transform='translateY('+(62*(1-Math.min(100,d.soc)/100))+'px)';
   $('wave').setAttribute('fill',d.soc<20?'var(--red)':mode==='dis'?'var(--amb)':'var(--acc)');
@@ -982,8 +1064,14 @@ function alarms(d,h){
   else{$('toast').classList.remove('on');alertKey=''}
 }
 
+let prevF=null;
 function show(d,quiet){
-  D=d;const now=Date.now();
+  aug(d);D=d;const now=Date.now();
+  if(!quiet&&!demoT&&S.role!=='rx'){
+    if(prevF&&now-prevF.t<3000){const dI=prevF.I-d.I,dV=prevF.V-d.V;if(Math.abs(dI)>=8){const r=dV/dI;if(r>0.005&&r<0.1)S.Rp=S.Rp?S.Rp*0.8+r*0.2:r}}
+    prevF={t:now,I:d.I,V:d.V};
+    if(mode==='dis'){if(!S.dvc)S.dvc={t:now,p:[]};const P=S.dvc.p,m=Math.round((now-S.dvc.t)/60e3);if(!P.length||m>P[P.length-1][0]){P.push([m,+d.def.toFixed(1),+d.V.toFixed(2),+(-d.I).toFixed(1)]);if(P.length>720)P.shift()}}
+  }
   let tr=null;
   if(!quiet){
     tr=detect(d.I);
@@ -993,28 +1081,28 @@ function show(d,quiet){
     if(!demoT&&S.role!=='rx'&&dt>0&&dt<30)energy(d,dt);
     const m=Math.floor(now/60e3);
     if(acc.m&&m!==acc.m&&acc.n){H.push({t:acc.m*60e3,w:acc.s/acc.n,soc:d.soc});H=H.filter(p=>now-p.t<4*3600e3);if(!demoT)try{localStorage.setItem('jkhist',JSON.stringify(H))}catch(e){};acc={s:0,n:0,m};draw()}
-    if(!acc.m)acc.m=m;acc.s+=-d.I*d.V;acc.n++;
+    if(!acc.m)acc.m=m;acc.s+=-I0(d.I)*d.V;acc.n++;
   }
   const Ib=mode==='dis'?Math.max(0.5,-Iavg):mode==='chg'?Math.max(0.5,Iavg):0;
   const usable=Math.max(0,d.rem-S.rs),limW=S.im*d.V*EFF;
   const da=(C*Math.min(100,d.soc)/100).toFixed(1)+' '+C.toFixed(1);$('ring').setAttribute('stroke-dasharray',da);$('ringGlow').setAttribute('stroke-dasharray',da);$('ringMask').setAttribute('stroke-dasharray',da);document.body.dataset.mode=mode;document.body.classList.toggle('low',d.soc<20);
   $('knob').style.transform='rotate('+(3.6*Math.min(100,d.soc))+'deg)';
   look(d);
-  roll($('socx'),'заряд '+d.soc+' % · '+fmt(d.rem,1)+' А·ч');
-  tw($('v'),d.V,x=>fmt(x,2)+' В');$('i').textContent=fmt(d.I,1)+' А';$('rem').textContent=fmt(usable,0)+' А·ч';
+  roll($('socx'),'заряд '+d.soc+' % · в запасе '+fmt(Math.max(0,d.rem-S.rs),0)+' А·ч');
+  tw($('v'),d.V,x=>fmt(x,2)+' В');$('i').textContent=fmt(I0(d.I),1)+' А';$('rem').textContent=fmt(usable,0)+' А·ч';
   $('lim').textContent='~'+kw(limW);
   const tm=$('time');tm.className='big';
   let loadOut=0,h=Infinity,bt2='';
   if(mode==='dis'){
-    h=usable/Ib;loadOut=Math.max(0,-(Ifast??Iavg))*d.V*EFF;
+    h=usable/drawA(d);{const vt=vTime(d);if(vt!=null)h=vt}loadOut=Math.max(0,-(Ifast??Iavg))*d.V*EFF;
     $('mode').textContent='до отключения инвертора';roll(tm,hm(h));if(h<0.5)tm.className='big low';
     $('when').textContent='примерно в '+clock(h);bt2='до отключения · в '+clock(h);
     $('ldl').textContent='Нагрузка сейчас (от батареи)';tw($('load'),loadOut,kw);
   }else{
-    const hf=mode==='chg'?chgH(S.fl-d.rem,Ib):0,ho=usable/(ldU()/(EFF*vRest(d)));
+    const hf=mode==='chg'?chgH(FL()-d.rem,Ib):0,ho=usable/(ldU()/(EFF*vRest(d)));
     if(mode==='chg'){
-      $('mode').textContent='зарядка · до полной';roll(tm,d.rem>=S.fl-1?'полная':hm(hf));
-      $('when').textContent=d.rem>=S.fl-1?'дозарядка малым током':'примерно в '+clock(hf)+' · '+fmt(Ib,0)+' А';bt2='зарядка · до полной';
+      $('mode').textContent='зарядка · до полной';roll(tm,d.rem>=FL()-1?'полная':hm(hf));
+      $('when').textContent=d.rem>=FL()-1?'дозарядка малым током':'примерно в '+clock(hf)+' · '+fmt(Ib,0)+' А';bt2='зарядка · до полной';
     }else{
       $('mode').textContent='если отключат свет';roll(tm,hm(ho));$('when').textContent='при нагрузке '+kw(ldU())+(!S.ldMan&&S.ldL?' — как в прошлый раз':'');bt2='хватит, если отключат свет';
     }
@@ -1031,38 +1119,70 @@ function show(d,quiet){
   const mn=Math.min(...live.map(c=>c[0])),mx=Math.max(...live.map(c=>c[0]));
   const g=$('grid');
   if(g.children.length!==live.length)g.innerHTML=live.map(([,k])=>'<div class="c"><u></u><small>'+String(k+1).padStart(2,'0')+'</small><b></b></div>').join('');
-  live.forEach(([x],n)=>{const c=g.children[n];c.className='c'+(x===mn&&mn!==mx&&live.filter(v=>v[0]===mn).length===1?' mn':x===mx&&mn!==mx&&live.filter(v=>v[0]===mx).length===1?' mx':'');c.querySelector('u').style.height=Math.max(4,Math.min(100,(x-3.2)/0.7*100))+'%';c.querySelector('b').textContent=x.toFixed(3)});
+  // serious spread: 30 mV at rest, plus 2 mV per ampere under load (a cell with a bit more resistance sags more)
+  const sp=(mx-mn)*1000,aI=Math.abs(I0(d.I)),thr=aI<5?30:30+2*aI,lvl=sp>=thr?'bad':sp>=thr*0.6?'warn':'',
+        far=live.reduce((a,c)=>Math.abs(c[0]-d.avg)>Math.abs(a[0]-d.avg)?c:a)[1];
+  live.forEach(([x,k],n)=>{const c=g.children[n];const one=v=>live.filter(z=>z[0]===v).length===1;c.className='c'+(sp<5?'':(x===mn&&one(mn)?' lo':x===mx&&one(mx)?' hi':'')+(lvl&&k===far?' '+lvl:''));c.querySelector('u').style.height=Math.max(4,Math.min(100,(x-3.2)/0.7*100))+'%';c.querySelector('b').textContent=x.toFixed(3)});
   const dmv=Math.round((mx-mn)*1000);
-  $('dl').textContent=dmv+' мВ';$('av').textContent=d.avg.toFixed(3)+' В';
+  $('dl').textContent=dmv+' мВ';$('dl').className=lvl;$('av').textContent=d.avg.toFixed(3)+' В';
   $('t1').textContent=fmt(d.t1,1)+' °C';$('t2').textContent=fmt(d.t2,1)+' °C';$('tm').textContent=fmt(d.mos,1)+' °C';
-  $('bl').textContent=fmt(d.bal,2)+' А';$('cy').textContent=d.cyc;
+  $('bl').textContent=fmt(d.bal,2)+' А';$('sb').textContent=(d.socB??d.soc)+' % · '+fmt(d.remB??d.rem,1)+' А·ч';$('cy').textContent=d.cyc;
   if(!quiet){lastIs.push(d.I);if(lastIs.length>5)lastIs.shift()}
   const steady=lastIs.length>=5&&Math.max(...lastIs)-Math.min(...lastIs)<3;
   if(!demoT&&S.role!=='rx'&&!quiet&&steady&&Math.abs(d.I)>=10){const k=dkey(0),cell=live.reduce((a,c)=>Math.abs(c[0]-d.avg)>Math.abs(a[0]-d.avg)?c:a)[1]+1;
     if(!S.cd[k]||dmv>S.cd[k].mv){S.cd[k]={mv:dmv,cell,a:Math.round(Math.abs(d.I)),r:+(dmv/Math.abs(d.I)).toFixed(2)};const ks=Object.keys(S.cd).sort();while(ks.length>30)delete S.cd[ks.shift()];store();lists()}}
+  if(!demoT&&S.role!=='rx'&&!quiet&&steady&&d.V>=58.2&&Math.abs(d.I)<2&&mode!=='dis'){const k=dkey(0);S.rd=S.rd||{};
+    if(!S.rd[k]||dmv!==S.rd[k].mv){S.rd[k]={mv:dmv,cell:far+1};const ks=Object.keys(S.rd).sort();while(ks.length>60)delete S.rd[ks.shift()];store();lists()}
+    if(dmv>=15&&S.rdW!==k){S.rdW=k;store();const t='Разница банок в покое '+dmv+' мВ, больше всех отличается банка '+String(far+1).padStart(2,'0')+'. Балансир должен выровнять; если разница растёт несколько дней — проверить болты на этой банке.';log(t);ntfy('Банки разошлись',t,3,'battery')}}
   if(!quiet&&!demoT)status(S.role==='tx'&&mq?.connected?'на связи · передаю':'на связи','on');
   if(!quiet&&!demoT){if(tr)onEvent(tr,d,h);if(S.role==='tx')txSend(d,now)}
 }
 const refresh=()=>{if(D)show(D,true);else sched()};
 
 
+// ---------- generator ----------
+const genHours=()=>(S.genH||0)+(S.gen?(Date.now()-S.gen.t)/3600e3:0);
+function genSet(on){
+  const now=Date.now();
+  if(on&&!S.gen){S.gen={t:now,wh:0};const t='Генератор запущен. Поставьте ток заряда 20 А — пункт 11 инвертора.';log(t);say(t)}
+  else if(!on&&S.gen){const h=(now-S.gen.t)/3600e3,kwh=(S.gen.wh||0)/1000,L=kwh*S.gl;S.genH=(S.genH||0)+h;
+    S.gj=[{t:S.gen.t,end:now,kwh,L},...(S.gj||[])].slice(0,20);S.gen=null;S.genOff=now;
+    const t='Генератор остановлен: '+hm(h)+', примерно '+fmt(L,1)+' л. Когда дадут свет, верните ток заряда 40 А — пункт 11.';log(t);say(t)}
+  store();genShow()}
+function genShow(){
+  const on=!!S.gen,tot=genHours(),oil=tot-(S.oilH||0);
+  $('genl').textContent='моточасы '+fmt(tot,1)+' ч'+(oil>=50?' · пора менять масло':' · до замены масла '+fmt(Math.max(0,50-oil),0)+' ч');
+  $('genSt').className=on?'on':'';$('genNow').style.display=on?'':'none';$('genB').textContent=on?'Генератор остановлен':'Генератор запущен';
+  if(on){const h=(Date.now()-S.gen.t)/3600e3,kwh=(S.gen.wh||0)/1000,L=kwh*S.gl;
+    $('genSt').textContent='Работает с '+hhmm(new Date(S.gen.t))+'. Ток заряда на время генератора — 20 А (пункт 11).';
+    $('g0').textContent=hm(h);$('g0x').textContent='с '+hhmm(new Date(S.gen.t));$('g1').textContent=fmt(kwh,1)+' кВт·ч';$('g2').textContent=fmt(L,1)+' л';$('g2x').textContent='≈ '+grn(L*S.fu)}
+  else $('genSt').textContent=oil>=50?'Не работает. Масло: прошло '+fmt(oil,0)+' моточасов — пора менять.':'Не работает.';
+  $('genJ').innerHTML=(S.gj||[]).slice(0,5).map(j=>'<div class="row"><div>'+ddm(j.t)+' · '+hhmm(new Date(j.t))+'–'+hhmm(new Date(j.end))+'<br><span>'+hm((j.end-j.t)/3600e3)+' · ~'+fmt(j.kwh,1)+' кВт·ч</span></div><b>~'+fmt(j.L,1)+' л · '+grn(j.L*S.fu)+'</b></div>').join('')}
+$('genB').onclick=()=>{const on=!S.gen;if(S.role==='rx'){if(mq?.connected){mq.publish(T('cmd'),JSON.stringify({gen:on?'on':'off'}));S.gen=on?{t:Date.now(),wh:0}:null;genShow()}else svMsg('Нет связи с телефоном у батареи','warn')}else genSet(on)};
+$('genOil').onclick=()=>{if(S.role==='rx'){mq?.connected&&mq.publish(T('cmd'),JSON.stringify({oil:1}))}else{S.oilH=genHours();store()}genShow()};
+// generator running but the battery is discharging for 3 minutes: it has probably stopped
+let genDisT=0,genWarned=0;
+setInterval(()=>{if(S.gen)genShow();if(S.role==='rx'||demoT)return;
+  if(S.gen&&mode==='dis'){if(!genDisT)genDisT=Date.now();if(Date.now()-genDisT>180e3&&genWarned!==S.gen.t){genWarned=S.gen.t;const t='Генератор отмечен как работающий, а батарея уже 3 минуты разряжается. Проверьте генератор — мог заглохнуть или кончился бензин.';log(t);ntfy('Генератор?',t,4,'warning');say(t)}}else genDisT=0},30e3);
+
 // ---------- energy & money ----------
 const CHG=0.93;let enSave=0,demoEn=null;
 const isNight=hh=>S.hn>S.hd?(hh>=S.hn||hh<S.hd):(hh>=S.hn&&hh<S.hd);
 function energy(d,dt){
-  const k=dkey(0),e=S.en[k]||(S.en[k]={cD:0,cN:0,out:0}),wh=Math.abs(d.I*d.V)*dt/3600;
-  if(d.I>0.3)e[isNight(new Date().getHours())?'cN':'cD']+=wh;else if(d.I<-0.3)e.out+=wh;
+  const k=dkey(0),e=S.en[k]||(S.en[k]={cD:0,cN:0,out:0}),I=I0(d.I),wh=Math.abs(I*d.V)*dt/3600;
+  if(I>0)e[S.gen?'cG':isNight(new Date().getHours())?'cN':'cD']=(e[S.gen?'cG':isNight(new Date().getHours())?'cN':'cD']||0)+wh;else if(I<0)e.out+=wh;
+  if(S.gen&&mode!=='dis'){S.gen.wh=(S.gen.wh||0)+(Math.max(0,I)*d.V/CHG+ldU())*dt/3600}
   if(Date.now()-enSave>60e3){enSave=Date.now();const ks=Object.keys(S.en).sort();while(ks.length>62)delete S.en[ks.shift()];store();money()}
 }
-const cost=e=>(e.cD*S.pd+e.cN*S.pd*S.pn)/1000/CHG;
+const cost=e=>(e.cD*S.pd+e.cN*S.pd*S.pn+(e.cG||0)*S.gl*S.fu)/1000/CHG;
 const grn=x=>fmt(x,x<100?1:0)+' грн';
 function money(){
   const E=demoEn||S.en,k0=dkey(0),mo=k0.slice(0,7),z={cD:0,cN:0,out:0};
   $('tarl').textContent='день '+fmt(S.pd,2)+' · ночь '+fmt(S.pd*S.pn,2)+' грн/кВт·ч ('+String(S.hn).padStart(2,'0')+'–'+String(S.hd).padStart(2,'0')+')';
-  const e0=E[k0]||z,M=Object.keys(E).filter(k=>k.startsWith(mo)).reduce((a,k)=>({cD:a.cD+E[k].cD,cN:a.cN+E[k].cN,out:a.out+E[k].out}),{...z});
+  const e0=E[k0]||z,M=Object.keys(E).filter(k=>k.startsWith(mo)).reduce((a,k)=>({cD:a.cD+E[k].cD,cN:a.cN+E[k].cN,cG:a.cG+(E[k].cG||0),out:a.out+E[k].out}),{...z,cG:0});
   tw($('m0'),cost(e0),grn);$('m0x').textContent=fmt((e0.cD+e0.cN)/1000,1)+' кВт·ч в батарею · ночью '+(e0.cD+e0.cN>0?Math.round(e0.cN/(e0.cD+e0.cN)*100):0)+' %';
   tw($('m1'),cost(M),grn);$('m1x').textContent=fmt((M.cD+M.cN)/1000,1)+' кВт·ч · дому отдано '+fmt(M.out*EFF/1000,1)+' кВт·ч';
-  const del=M.out*EFF/1000,inK=(M.cD+M.cN)/1000,pIn=inK>0.2?cost(M)/inK:S.pd/CHG,pOut=pIn/EFF;
+  const del=M.out*EFF/1000,inK=(M.cD+M.cN+M.cG)/1000,pIn=inK>0.2?cost(M)/inK:S.pd/CHG,pOut=pIn/(EFF*RT);
   tw($('m2'),pOut,x=>fmt(x,2)+' грн');$('m2x').textContent=inK>0.2?'по тому, когда батарея заряжалась: ночью '+Math.round(M.cN/(M.cD+M.cN)*100)+' %':'по дневному тарифу, пока нет данных о зарядке';
   const days=[];for(let i=13;i>=0;i--){const dd=new Date();dd.setDate(dd.getDate()-i);const k=dd.getFullYear()+'-'+String(dd.getMonth()+1).padStart(2,'0')+'-'+String(dd.getDate()).padStart(2,'0');days.push([k,dd.getDate(),E[k]||z])}
   const mx=Math.max(1,...days.map(([,,e])=>cost(e)));
@@ -1071,6 +1191,7 @@ function money(){
   const save=M.cD*S.pd*(1-S.pn)/1000/CHG;
   if(save>1)t.push(['w','Днём в этом месяце батарея взяла '+fmt(M.cD/1000,1)+' кВт·ч. Если бы это было ночью, вышло бы на '+grn(save)+' дешевле.']);
   if(del>0.3){const L=del*S.gl;t.push(['','В отключения батарея отдала дому '+fmt(del,1)+' кВт·ч. Генератором это ~'+fmt(L,1)+' л бензина ≈ '+grn(L*S.fu)+', а из сети через батарею — около '+grn(del*pOut)+'.'])}
+  {const G=(S.gj||[]).filter(j=>dkey0(j.t).startsWith(mo));if(G.length){const L=G.reduce((a,j)=>a+j.L,0);t.push(['w','Генератор в этом месяце: '+G.length+' раз, ~'+fmt(L,1)+' л ≈ '+grn(L*S.fu)+'.'])}}
   if(!t.length)t.push(['','Данные накапливаются, пока приложение подключено к батарее. Через день-два здесь появятся выводы и сравнение с генератором.']);
   $('tips').innerHTML=t.map(([c,x],n)=>'<div class="tip '+c+'" style="animation-delay:'+n*.08+'s">'+x+'</div>').join('');
 }
@@ -1255,7 +1376,7 @@ async function mqStart(){
   return mq;
 }
 let txSg='';
-function txAll(){if(!mq?.connected)return;mq.publish(T('h'),JSON.stringify(H),{retain:true});mq.publish(T('s'),JSON.stringify({jr:S.jr,cap:S.cap,cd:S.cd,en:S.en}),{retain:true})}
+function txAll(){if(!mq?.connected)return;mq.publish(T('h'),JSON.stringify(H),{retain:true});mq.publish(T('s'),JSON.stringify({jr:S.jr,cap:S.cap,cd:S.cd,en:S.en,rd:S.rd||{}}),{retain:true})}
 const RS={};let scanUntil=0;
 async function devList(){
   if(!bt?.getDevices)return null;
@@ -1286,8 +1407,8 @@ setInterval(txBeat,10e3);
 function txSend(d,now){
   if(!mq?.connected||now-txT<5000)return;txT=now;txN++;
   const live=d.cells.filter(x=>x>0.5);
-  mq.publish(T('now'),JSON.stringify({t:now,d:{...d,cells:live},mode,Iavg,Ifast,cfg:Object.fromEntries(CK.map(k=>[k,S[k]])),ses:S.ses,last:S.last,sch:S.sch,schM:S.schM,schU:S.schU}),{retain:true});
-  const sg=S.jr.length+'|'+S.cap.length+'|'+JSON.stringify(S.cd).length+'|'+(S.jr[0]?.t||0);
+  mq.publish(T('now'),JSON.stringify({t:now,d:{...d,cells:live},mode,Iavg,Ifast,cfg:Object.fromEntries(CK.map(k=>[k,S[k]])),ses:S.ses,last:S.last,cap:capInfo(),gen:S.gen||null,genH:S.genH||0,oilH:S.oilH||0,gj:S.gj||[],sch:S.sch,schM:S.schM,schU:S.schU}),{retain:true});
+  const sg=S.jr.length+'|'+S.cap.length+'|'+JSON.stringify(S.cd).length+'|'+JSON.stringify(S.rd||{}).length+'|'+(S.jr[0]?.t||0);
   if(now-txH>60e3||sg!==txSg){txH=now;txSg=sg;txAll()}
   ui();
 }
@@ -1295,6 +1416,8 @@ function onMsg(topic,buf){
   let m;try{m=JSON.parse(new TextDecoder().decode(buf))}catch(e){return}
   const k=topic.split('/').pop();
   if(S.role==='tx'&&k==='cmd'){
+    if(m.gen){log('команда с телефона просмотра: генератор '+(m.gen==='on'?'запущен':'остановлен'));genSet(m.gen==='on');txT=0;return}
+    if(m.oil){S.oilH=genHours();store();genShow();txT=0;return}
     if(m.scan){log('команда с телефона просмотра: поиск батарей');scanKnown();txBeat();return}
     if(m.use){log('команда с телефона просмотра: подключить другую батарею');useDevice(m.use);txBeat();return}
     if(m.reconnect){log('команда с телефона просмотра: переподключить батарею');relink('команда удалённо');txBeat();return}
@@ -1306,12 +1429,14 @@ function onMsg(topic,buf){
   if(S.role!=='rx')return;
   if(k==='st'){rxSt=m;ui();return}
   if(k==='h'&&Array.isArray(m)){H=m;draw();return}
-  if(k==='s'){S.jr=m.jr||[];S.cap=m.cap||[];S.cd=m.cd||{};S.en=m.en||{};lists();money();return}
+  if(k==='s'){S.jr=m.jr||[];S.cap=m.cap||[];S.cd=m.cd||{};S.en=m.en||{};S.rd=m.rd||{};lists();money();return}
   if(k==='now'&&m.d){
     if(ackWait&&m.cfg&&Object.keys(ackWait).every(x=>m.cfg[x]===ackWait[x])){ackWait=null;svMsg('✓ Телефон у батареи принял настройки — теперь они на всех телефонах','ok')}
-    rxLast=m.t;mode=m.mode;Iavg=m.Iavg;Ifast=m.Ifast??m.Iavg;{const c=m.cfg||{},t=Date.now();for(const k in c)if(!(cfgHold[k]&&t-cfgHold[k]<20e3))S[k]=c[k];fillCfg()}S.ses=m.ses;S.last=m.last;
+    if(m.cap)S.capTx=m.cap;const pm=mode;rxLast=m.t;mode=m.mode;Iavg=m.Iavg;Ifast=m.Ifast??m.Iavg;{const c=m.cfg||{},t=Date.now();for(const k in c)if(!(cfgHold[k]&&t-cfgHold[k]<20e3))S[k]=c[k];fillCfg()}S.ses=m.ses;S.last=m.last;
     if(m.sch&&document.activeElement!==$('s0')&&document.activeElement!==$('s1')){S.sch=m.sch;if(m.schM)S.schM=m.schM;if(m.schU&&(!S.schU||m.schU.chk>S.schU.chk))S.schU=m.schU;loadSch();tlSig='';schShow()}
-    $('qn').textContent=S.q;show(m.d,true);ui();
+    if(m.gen!==undefined){S.gen=m.gen;S.genH=m.genH;S.oilH=m.oilH;S.gj=m.gj}
+    $('qn').textContent=S.q;show(m.d,true);ui();genShow();
+    if(pm&&m.mode&&pm!==m.mode&&Date.now()-m.t<60e3&&D)onEvent([pm,m.mode],D,m.mode==='dis'?Math.max(0,D.rem-S.rs)/drawA(D):Infinity);
   }
 }
 function ntfy(title,message,priority=3,tag=''){
@@ -1321,13 +1446,36 @@ function ntfy(title,message,priority=3,tag=''){
 function schCur(){const n=new Date(),m=n.getHours()*60+n.getMinutes();return win(0).find(([a,b])=>m>=a&&m<b)}
 function onEvent([a,b],d,h){
   const cw=schCur();
+  if(b==='dis'&&S.gen){const t='Генератор перестал давать ток — дом снова от батареи. Проверьте генератор: мог заглохнуть или кончился бензин.';ntfy('Генератор остановился?',t,4,'warning');say(t);return}
+  if(b==='dis'&&Date.now()-(S.genOff||0)<10*60e3){say('Генератор выключен, дом снова от батареи. Хватит примерно до '+clock(h)+'.');return}
+  if(a==='dis'&&S.gen){say('Генератор подключился, батарея заряжается.');return}
   if(b==='dis'){const t=(cw?'По графику до '+mmTxt(cw[1])+'. ':'Вне графика! ')+'Батарея '+d.soc+' %, хватит примерно до '+clock(h)+'.';ntfy('Свет пропал',t,4,'electric_plug');say('Свет пропал. '+t)}
-  else if(a==='dis'){const s=S.last,t=(cw?'Раньше графика (по графику до '+mmTxt(cw[1])+'). ':'')+'Батарея '+d.soc+' %'+(s?', за отключение ушло '+fmt(Math.max(0,s.used),0)+' ампер-часов':'')+'.';const tp=homeTip();let tt=t;if(tp?.k&&!tp.pre){S.tipS[tp.k]=Date.now();store();tt+=' '+tp.t}ntfy('Свет дали',tt,3,'bulb');say('Свет дали. '+tt)}
+  else if(a==='dis'&&b==='idle'&&S.last?.cut&&Date.now()-S.last.end<60e3){const t='Батарея разрядилась до '+fmt(S.last.vEnd,1)+' В, инвертор отключил дом. Когда дадут свет, она зарядится сама.';ntfy('Инвертор отключился',t,5,'warning');say(t)}
+  else if(a==='dis'||(b==='chg'&&S.last?.cut&&Date.now()-S.last.end<24*3600e3&&!S.last.told)){
+    const s=S.last;if(s&&s.cut)s.told=1;
+    const t=(cw?'Раньше графика: по графику свет был бы в '+mmTxt(cw[1])+'. ':'')+outTxt(s,d);
+    const tp=homeTip();let tt=t;if(tp?.k&&!tp.pre){S.tipS[tp.k]=Date.now();store();tt+=' '+tp.t}ntfy('Свет дали',tt,3,'bulb');say('Свет дали. '+tt)}
 }
-function say(t){if(!S.vo||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/~/g,'примерно ').replace(/А·ч/g,'ампер-часов').replace(/кВт·ч/g,'киловатт-часов').replace(/ %/g,' процентов'));u.lang='ru-RU';u.rate=1;speechSynthesis.speak(u)}catch(e){}}
+// what the outage that just ended took, and when the battery will be full again
+function outTxt(s,d){
+  let t='';
+  if(s&&s.end&&(s.cut||Date.now()-s.end<15*60e3)){const h=((s.cut?Date.now():s.end)-s.t)/3600e3,kwh=Math.max(0,s.used)*((s.v+(s.vEnd||d.V))/2)/1000;
+    t='Света не было '+hm(h)+', дом взял от батареи '+fmt(kwh,1)+' кВт·ч'+(h>0.2?', в среднем '+kw(kwh*1000/h*EFF):'')+'. '}
+  t+='В батарее '+d.soc+' %.';
+  const q=Math.max(0,FL()-d.rem);
+  if(q>1){const I=mode==='chg'&&Iavg>1?Iavg:0;t+=I?' Полностью зарядится примерно к '+clock(chgH(q,I))+'.':' Зарядка начнётся, как только инвертор возьмёт сеть.'}
+  return t}
+const plu=(n,a,b,c)=>{n=Math.abs(n)%100;const m=n%10;return n>10&&n<20?c:m===1?a:m>=2&&m<=4?b:c};
+// "73 %" → "73 процента", "1,7 кВт·ч" → "1,7 киловатт-часа", "2 ч 05 мин" → "2 часа 5 минут"
+function spoken(t){
+  const U={'%':['процент','процента','процентов'],'кВт·ч':['киловатт-час','киловатт-часа','киловатт-часов'],'А·ч':['ампер-час','ампер-часа','ампер-часов'],'Вт':['ватт','ватта','ватт'],'кВт':['киловатт','киловатта','киловатт'],'А':['ампер','ампера','ампер'],'В':['вольт','вольта','вольт'],'л':['литр','литра','литров'],'грн':['гривна','гривны','гривен'],'мВ':['милливольт','милливольта','милливольт']};
+  return t.replace(/~/g,'примерно ').replace(/(\d+) ч (\d+) мин/g,(_,h,m)=>h+' '+plu(+h,'час','часа','часов')+(+m?' '+(+m)+' '+plu(+m,'минуту','минуты','минут'):''))
+    .replace(/(\d+) ч(?![а-яё])/g,(_,h)=>h+' '+plu(+h,'час','часа','часов')).replace(/(\d+) мин(?![а-яё])/g,(_,m)=>m+' '+plu(+m,'минуту','минуты','минут'))
+    .replace(/(\d+)(,\d+)? ?(кВт·ч|А·ч|кВт|Вт|мВ|грн|%|А|В|л)(?![а-яё])/g,(_,a,f,u)=>a+(f||'')+' '+(f?U[u][1]:plu(+a,...U[u])))}
+function say(t){if(!S.vo||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(spoken(t));u.lang='ru-RU';u.rate=1;speechSynthesis.speak(u)}catch(e){}}
 function ui(){
   const tx=S.role==='tx',rx=S.role==='rx',ok=!!mq?.connected;
-  $('pTx').style.display=tx?'block':'none';$('pRx').style.display=rx?'block':'none';
+  $('pTx').style.display=tx?'block':'none';$('pRx').style.display=rx?'block':'none';if(rx&&S.key&&document.activeElement!==$('rxKey')&&!$('rxKey').value)$('rxKey').value=pretty(S.key);
   $('rTx').style.display=rx?'none':'';$('rRx').style.display=tx?'none':'';
   $('btn').style.display=rx?'none':'';$('demo').style.display=rx?'none':'';
   if(tx){$('txKey').textContent=pretty(S.key);$('txTopic').textContent='jkmon-'+S.key;$('txNt').checked=!!S.nt;
@@ -1388,7 +1536,7 @@ $('bkF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=J
   $('bkM').textContent='Восстановлено, перезапускаю…';setTimeout(()=>location.reload(),800)}catch(x){$('bkM').textContent='Не получилось: '+x.message}};
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'}):null;
 document.querySelectorAll('.card').forEach(c=>io?io.observe(c):c.classList.add('in'));
-sched();lists();draw();money();schShow();fetchSch();if(S.role!=='rx')auto();
+sched();lists();draw();money();genShow();schShow();fetchSch();if(S.role!=='rx')auto();
 if(new URLSearchParams(location.search).has('board'))setTimeout(()=>$('tab').click(),400);
 }
 </script>
