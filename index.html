@@ -438,7 +438,7 @@ pre{font-size:13px;white-space:pre-wrap;background:var(--bg);border-radius:12px;
   <div class="acts" style="margin-top:8px"><button class="ghost" id="bkS">Скачать копию</button><button class="ghost" id="bkC">Скопировать</button><label class="ghost bkl" for="bkF">Восстановить из файла</label><input type="file" id="bkF" accept=".json,application/json" hidden></div>
   <div class="hint" id="bkM"></div>
 </section>
-<p class="note">Время считается по средней нагрузке за ~2 минуты, до отключения инвертора на 48 В. Пароль BMS не нужен — страница только читает данные. Перед подключением закройте приложение JK BMS: батарея держит одно подключение. Журнал и график хранятся только на этом телефоне. <b>Версия 29</b>.</p>
+<p class="note">Время считается по средней нагрузке за ~2 минуты, до отключения инвертора на 48 В. Пароль BMS не нужен — страница только читает данные. Перед подключением закройте приложение JK BMS: батарея держит одно подключение. Журнал и график хранятся только на этом телефоне. <b>Версия 30</b>.</p>
 <section id="msgs">
 <div class="bar" id="demob">Сейчас показан пример с придуманными цифрами — это не ваша батарея. Нажмите «Подключить», чтобы увидеть настоящие данные.</div>
 <div class="bar" id="nobt"><b>Bluetooth в этом окне недоступен</b><span id="nobtx"></span></div>
@@ -620,7 +620,7 @@ body.low #sky i:nth-child(1){background:radial-gradient(closest-side,color-mix(i
 <script>
 {
 const $=id=>document.getElementById(id);
-const VER=29,EFF=0.9,C=2*Math.PI*86;
+const VER=30,EFF=0.9,C=2*Math.PI*86;
 // VD: average pack voltage over a full discharge, measured 9 Dec (6.2 kWh / 113 Ah = 54.9 V)
 const VD=55;
 const ldU=()=>S.ldMan?S.ld:(S.ldL||S.ld);
@@ -633,13 +633,14 @@ const RT=0.95;
 // the BMS. No fixed number: it is learned from this battery and gets more exact with every deep outage.
 //  'cut'   an outage that really reached the cut-off — measured
 //  'curve' the deepest outage's voltage (corrected for the drop under current) carried on to the cut-off voltage
-//  'bms'   until then: BMS counter at full minus what it showed at the last cut-off (8 А·ч until there is one)
-// and never less than the most an outage has already taken without reaching the cut-off.
+//  'lb'    until then: the most one outage has already taken from full (counted as a difference, so the BMS counter's
+//          slow upward drift does not matter); a little on the safe side, never more than the battery has shown
+//  'bms'   only on a fresh install with no deep outage yet: BMS counter at full minus 8 А·ч
 const CUTV=48.0,RP0=0.025;
 function capInfo(){
   if(S.role==='rx'&&S.capTx)return S.capTx;
   const lb=S.capLB||0;let ah,src,t=null;
-  if(S.cu){ah=S.cu.ah;src=S.cu.src;t=S.cu.t}else{ah=(S.rf??124)-(S.rsB??8);src='bms'}
+  if(S.cu){ah=S.cu.ah;src=S.cu.src;t=S.cu.t}else if(lb>=80){ah=lb;src='lb'}else{ah=(S.rf??124)-(S.rsB??8);src='bms'}
   if(ah<lb){ah=lb;if(src!=='cut')src='lb'}
   return{U:Math.round(ah*10)/10,src,t,lb,R:S.Rp||null}}
 // during an outage that goes past the estimate, the capacity is at least what has gone plus a little — never 0 % while it still runs
@@ -1000,7 +1001,7 @@ function lists(){
    $('js').innerHTML=J.length?'<div><b>'+J.length+'</b><span>отключений в этом месяце</span></div><div><b>'+fmt(hrs,0)+' ч</b><span>без света</span></div><div><b>'+fmt(kwh,1)+'</b><span>кВт·ч от батареи</span></div>':''}
   $('jr').innerHTML=S.jr.length?S.jr.slice(0,8).map((j,n)=>'<div class="row" style="animation-delay:'+n*.06+'s"><div>'+ddm(j.t)+' · '+hhmm(new Date(j.t))+'–'+hhmm(new Date(j.end))+'<br><span>'+hm((j.end-j.t)/3600e3)+' · '+fmt(j.used,0)+' А·ч · до '+j.soc+' %</span></div><b>'+fmt(j.kwh,1)+' кВт·ч</b></div>').join(''):'<div class="empty">Отключения будут записываться сюда сами, пока страница подключена к батарее.</div>';
   const c=S.cap;
-  const ci=capInfo(),src={cut:'измерено '+(ci.t?ddm(ci.t):'')+': батарея дошла до отключения инвертора',curve:'по кривой напряжения отключения '+(ci.t?ddm(ci.t):'')+'; точно станет, когда батарея хоть раз дойдёт до отключения',bms:'пока оценка по счётчику BMS; уточнится сама после глубокого отключения',lb:'не меньше: столько уже отдавала, не дойдя до отключения'}[ci.src];
+  const ci=capInfo(),src={cut:'измерено '+(ci.t?ddm(ci.t):'')+': батарея дошла до отключения инвертора',curve:'по кривой напряжения отключения '+(ci.t?ddm(ci.t):'')+'; точно станет, когда батарея хоть раз дойдёт до отключения',bms:'пока оценка по счётчику BMS; уточнится сама после глубокого отключения',lb:'не меньше: столько батарея уже отдала за одно отключение от полной; точнее станет после глубокого отключения'}[ci.src];
   $('hl').innerHTML='<div class="row"><div>Отдаёт от полной до отключения инвертора<br><span>'+src+'</span></div><b>'+fmt(ci.U,0)+' А·ч</b></div>'+
     (ci.lb?'<div class="row"><div>Самое глубокое отключение<br><span>столько батарея уже отдала за одно отключение</span></div><b>'+fmt(ci.lb,0)+' А·ч</b></div>':'')+
     (ci.R?'<div class="row"><div>Сопротивление батареи с проводами<br><span>по скачкам напряжения при включении нагрузки; не должно расти</span></div><b>'+fmt(ci.R*1000,0)+' мОм</b></div>':'')+
