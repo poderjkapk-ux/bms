@@ -200,6 +200,32 @@ header h1{font-size:26px;flex:1}
 </section>
 
 <style>
+.apl{margin-top:12px}
+.apr{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid var(--line)}
+.apr:first-child{border-top:0}
+.apr .an{font-size:16px}.apr .an small{color:var(--mute);font-size:13px}
+.apr .ai{font-size:14px;color:var(--mute);line-height:1.4}
+.apr .ai b{color:var(--ink);font-weight:600}.apr.big .ai b{color:var(--amb)}
+.apr .aw{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.apr .aw .am{margin-left:auto}
+.apr .aw input{width:78px;min-height:38px;text-align:right;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:4px 8px;font-size:15px}
+.apr .aw button{min-height:38px;padding:4px 10px;font-size:14px}
+.apr .aw .ax{width:38px;padding:0}
+.apr.on{background:color-mix(in srgb,var(--amb) 10%,transparent);border-radius:10px;padding:11px 8px}
+.aq{margin:10px 0;padding:12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--amb) 45%,var(--line));background:color-mix(in srgb,var(--amb) 8%,transparent)}
+.aq .aqt{font-size:15px;margin-bottom:8px}.aq .aqt b{font-weight:600}
+.aq .aqc{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.aq select,.aq input{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:4px 8px;font-size:15px;flex:1 1 160px}
+.aq button{min-height:40px;padding:4px 14px}
+.aadd{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.aadd input{flex:1 1 140px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:6px 10px;font-size:15px}.aadd input[type=number]{flex:0 0 90px}
+</style>
+<section class="card apl">
+  <div class="shd"><h2>Приборы дома</h2><span class="lbl" id="aplS"></span></div>
+  <div id="aplQ"></div>
+  <div id="aplL"></div>
+  <div class="aadd"><input id="aplN" placeholder="Новый прибор" maxlength="40"><input id="aplW" type="number" min="1" max="9000" placeholder="Вт"><button class="b2" id="aplA">Добавить</button></div>
+  <p class="hint"><b>Учусь сам:</b> во время отключения телефон у батареи замечает, когда что-то включили (скачок нагрузки), и спрашивает здесь, что это. Подтвердите один раз — дальше узнаю этот прибор сам и уточняю его расход. Мощность можно и поправить вручную или нажать «Замерить» во время отключения: приложение запомнит нагрузку, вы включаете прибор, и через 20 секунд оно запишет его реальный расход. Мощное включайте по одному: надолго — не больше ~3 кВт вместе, ~5 кВт — предел батареи (BMS отключит). Кондиционер греет примерно в 3 раза выгоднее обогревателя на те же ватты.</p>
+</section>
+
+<style>
 .sch{margin-top:12px}
 .shd{display:flex;justify-content:space-between;align-items:baseline;gap:6px 10px;flex-wrap:wrap}
 #cd{font-family:"Inter Tight",sans-serif;font-weight:700;font-size:clamp(22px,5.5vw,30px);margin-top:10px;line-height:1.15}
@@ -266,19 +292,21 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
 
 <style>
 .gen{margin-top:12px}.gen .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.gen .row2 button{flex:1;min-width:180px}
-#genSt{font-size:16px;margin-top:6px}#genSt.on{color:var(--amb);font-weight:600}
+#genSt{font-size:16px;margin-top:10px}#genSt.on{color:var(--amb);font-weight:600}#genSt.lt{color:var(--grn,#3a9);font-weight:600}
+.gv{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px;font-size:15px;color:var(--mute)}.gv label{display:flex;gap:6px;align-items:center;color:var(--ink)}.gv input{width:18px;height:18px;accent-color:var(--acc,#2bb3a3)}
 </style>
 <section class="card gen">
   <div class="shd"><h2>Генератор</h2><span class="lbl" id="genl"></span></div>
+  <div class="gv" role="radiogroup" aria-label="Как подключаю генератор"><span>Генератор подключаю:</span><label><input type="radio" name="gv" value="direct"> напрямую к дому</label><label><input type="radio" name="gv" value="inv"> через инвертор</label></div>
   <div id="genSt">Не работает.</div>
   <div class="mg" id="genNow" style="display:none">
     <div class="mt"><div class="lbl">Работает</div><div class="big" id="g0">—</div><small id="g0x">&nbsp;</small></div>
-    <div class="mt"><div class="lbl">Выработал примерно</div><div class="big" id="g1">—</div><small>зарядка батареи + обычная нагрузка дома</small></div>
+    <div class="mt"><div class="lbl">Выработал примерно</div><div class="big" id="g1">—</div><small id="g1x">зарядка батареи + обычная нагрузка дома</small></div>
     <div class="mt"><div class="lbl">Топливо примерно</div><div class="big" id="g2">—</div><small id="g2x">&nbsp;</small></div>
   </div>
   <div class="row2"><button id="genB">Генератор запущен</button><button class="ghost" id="genOil">Масло заменено</button></div>
   <div class="rows" id="genJ"></div>
-  <div class="hint">Нажмите кнопку, когда запустили или остановили генератор. Приложение напомнит про ток заряда (пункт 11: 20 А на генераторе, 40 А от сети), посчитает моточасы, топливо и деньги, и предупредит, если батарея при работающем генераторе начнёт разряжаться — значит, он заглох или кончился бензин. Масло — каждые 50 моточасов.</div>
+  <div class="hint">Нажмите кнопку, когда запустили или остановили генератор. <b>Напрямую к дому</b>: инвертор с батареей остаются подключены к сети и ждут свет; как только батарея начнёт заряжаться, значит, дали свет, и приложение громко скажет выключать генератор и возвращать дом на инвертор (уведомление, звук, голос, напоминание каждые 10 минут). <b>Через инвертор</b>: напомнит про ток заряда (пункт 11: 20 А на генераторе, 40 А от сети) и предупредит, если генератор заглох. Моточасы, топливо и деньги считаются в обоих случаях; масло — каждые 50 моточасов.</div>
 </section>
 
 <style>
@@ -438,7 +466,7 @@ pre{font-size:13px;white-space:pre-wrap;background:var(--bg);border-radius:12px;
   <div class="acts" style="margin-top:8px"><button class="ghost" id="bkS">Скачать копию</button><button class="ghost" id="bkC">Скопировать</button><label class="ghost bkl" for="bkF">Восстановить из файла</label><input type="file" id="bkF" accept=".json,application/json" hidden></div>
   <div class="hint" id="bkM"></div>
 </section>
-<p class="note">Время считается по средней нагрузке за ~2 минуты, до отключения инвертора на 48 В. Пароль BMS не нужен — страница только читает данные. Перед подключением закройте приложение JK BMS: батарея держит одно подключение. Журнал и график хранятся только на этом телефоне. <b>Версия 30</b>.</p>
+<p class="note">Время считается по средней нагрузке за ~2 минуты, до отключения инвертора на 48 В. Пароль BMS не нужен — страница только читает данные. Перед подключением закройте приложение JK BMS: батарея держит одно подключение. Журнал и график хранятся только на этом телефоне. <b>Версия 34</b>.</p>
 <section id="msgs">
 <div class="bar" id="demob">Сейчас показан пример с придуманными цифрами — это не ваша батарея. Нажмите «Подключить», чтобы увидеть настоящие данные.</div>
 <div class="bar" id="nobt"><b>Bluetooth в этом окне недоступен</b><span id="nobtx"></span></div>
@@ -620,7 +648,7 @@ body.low #sky i:nth-child(1){background:radial-gradient(closest-side,color-mix(i
 <script>
 {
 const $=id=>document.getElementById(id);
-const VER=30,EFF=0.9,C=2*Math.PI*86;
+const VER=34,EFF=0.9,C=2*Math.PI*86;
 // VD: average pack voltage over a full discharge, measured 9 Dec (6.2 kWh / 113 Ah = 54.9 V)
 const VD=55;
 const ldU=()=>S.ldMan?S.ld:(S.ldL||S.ld);
@@ -652,7 +680,7 @@ const FL=()=>S.rs+capU();
 function aug(d){
   if(d.remB!=null)return d;
   d.remB=d.rem;d.socB=d.soc;
-  if(!demoT&&S.role!=='rx'&&d.V>=58.2&&Math.abs(d.I)<3&&S.rf!==d.rem){S.rf=d.rem;S.rfT=Date.now()}
+  if(!demoT&&S.role!=='rx'&&d.V>=58.2&&Math.abs(d.I)<3){if(S.rf!==d.rem){S.rf=d.rem;S.rfT=Date.now()}if(S.out)S.out=null}
   let U=capInfo().U;const def=S.rf!=null?Math.max(0,S.rf-d.remB):Math.max(0,U-(d.remB-(S.rsB??8)));
   if(S.role!=='rx'&&mode==='dis'&&def>U-3)U=def+3;capLive=S.role!=='rx'&&mode==='dis'?U:null;
   const left=Math.max(0,U-def);
@@ -682,13 +710,13 @@ const I0=I=>Math.abs(I)<0.5?0:I;
 // average current drawn over the rest of the discharge: the house takes constant power, so the current grows as the voltage falls
 const drawA=d=>mode==='dis'?Math.max(0.5,-Iavg)*d.V/vRest(d):ldU()/(EFF*vRest(d));
 const chgH=(q,I)=>q<=1?0:q>15?(q-15)/Math.max(1,I)+0.5*Math.log(15):0.5*Math.log(q);
-const S={q:'3.2',rs:8,fl:124,ld:800,im:85,am:30,gp:30,pd:4.32,pn:0.5,hn:23,hd:7,fu:80,gl:0.7,vo:false,en:{},ses:null,last:null,jr:[],cap:[],cd:{},sch:{},ht:true,tipS:{},schA:true,schM:{},schP:{},schU:null};
+const S={q:'3.2',rs:8,fl:124,ld:800,im:85,am:30,gp:30,pd:4.32,pn:0.5,hn:23,hd:7,fu:80,gl:0.7,vo:false,en:{},ses:null,last:null,jr:[],cap:[],cd:{},sch:{},ht:true,genVia:'direct',tipS:{},schA:true,schM:{},schP:{},schU:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem('jkmon')||'{}'))}catch(e){}
 S.rs=8;S.capLB=Math.max(S.capLB||0,...(S.jr||[]).map(j=>j.used||0));
 if(S.cdv!==2){S.cd={};S.cdv=2}
 if(S.last&&S.last.end-S.last.t<180e3)S.last=null;
 const store=()=>{try{localStorage.setItem('jkmon',JSON.stringify(S))}catch(e){}};
-const CK=['ld','ldL','ldMan','im','am','gp','pd','pn','hn','hd','fu','gl','q','ht'],NK=['ld','im','am','gp','pd','pn','hn','hd','fu','gl'];
+const CK=['ld','ldL','ldMan','im','am','gp','pd','pn','hn','hd','fu','gl','q','ht','genVia','apl','aplQ'],NK=['ld','im','am','gp','pd','pn','hn','hd','fu','gl'];
 let cfgHold={};
 let dirty=false,ackWait=null;
 const svMsg=(t,c)=>{$('svM').textContent=t;$('svM').className='hint '+(c||'')};
@@ -812,7 +840,7 @@ let tlSig='';
 
 // is there grid power right now? judged by the battery: discharging = no light, charging or resting = light
 const fresh=()=>!!D&&(demoT||(S.role==='rx'?rxLast&&Date.now()-rxLast<60e3:Date.now()-last<60e3));
-const gridNow=()=>!fresh()||S.gen?null:mode==='dis'?false:mode==='chg'||mode==='idle'?true:null;
+const gridNow=()=>!fresh()?null:S.gen?(S.genVia!=='inv'&&mode==='chg'?true:null):mode==='dis'?false:mode==='chg'?true:mode==='idle'?(S.out?null:true):null;
 // charge after h hours at current I: constant current, then the last 15 А·ч taper off (time constant 0.5 h) — same model as chgH
 const chgAt=(h,I)=>{if(!D)return 0;if(!(I>0))return D.rem;const F=FL(),q=Math.max(0,F-D.rem);if(q<=15)return F-q*Math.exp(-h/0.5);const t=(q-15)/I;return h<=t?D.rem+I*h:F-15*Math.exp(-(h-t)/0.5)};
 const pct=r=>Math.max(0,Math.min(100,Math.round((r-S.rs)/capU()*100)));
@@ -1054,6 +1082,7 @@ function flow(d,loadOut){
 
 function alarms(d,h){
   const a=[];
+  if(S.gen&&S.genVia!=='inv'&&mode==='chg')a.push('Свет дали — выключайте генератор и переключайте дом обратно на инвертор.');
   if(mode==='dis'&&h*60<=S.am)a.push('До отключения инвертора ~'+hm(h)+'. Выключите мощные приборы.');
   const tmin=Math.min(d.t1,d.t2),tb=Math.max(d.t1,d.t2);
   if(mode==='chg'&&tmin<5)a.push('Батарея холодная ('+fmt(tmin,0)+' °C) — заряжать литий на холоде нельзя.');
@@ -1061,7 +1090,7 @@ function alarms(d,h){
   if(mode==='dis'&&-Iavg>S.im*0.9)a.push('Ток близко к пределу батареи — выключите что-нибудь мощное.');
   if(mode==='dis'&&S.gp>0&&d.soc<=S.gp)a.push('Заряд '+d.soc+' % — пора запускать генератор.');
   const key=a.map(x=>x.slice(0,12)).join('|');
-  if(a.length){$('alx').textContent=a.join(' ');if(key!==alertKey){alertKey=key;$('toast').classList.add('on');if(!demoT){beep();say(a.join(' '));ntfy('Внимание: батарея',a.join(' '),a[0].startsWith('До отключения')?5:4,'warning')}}}
+  if(a.length){$('alx').textContent=a.join(' ');if(key!==alertKey){alertKey=key;$('toast').classList.add('on');if(!demoT){beep();say(a.join(' '));ntfy(a[0].startsWith('Свет дали')?'Свет дали — выключайте генератор':'Внимание: батарея',a.join(' '),a[0].startsWith('До отключения')||a[0].startsWith('Свет дали')?5:4,a[0].startsWith('Свет дали')?'rotating_light':'warning')}}}
   else{$('toast').classList.remove('on');alertKey=''}
 }
 
@@ -1098,7 +1127,7 @@ function show(d,quiet){
     h=usable/drawA(d);{const vt=vTime(d);if(vt!=null)h=vt}loadOut=Math.max(0,-(Ifast??Iavg))*d.V*EFF;
     $('mode').textContent='до отключения инвертора';roll(tm,hm(h));if(h<0.5)tm.className='big low';
     $('when').textContent='примерно в '+clock(h);bt2='до отключения · в '+clock(h);
-    $('ldl').textContent='Нагрузка сейчас (от батареи)';tw($('load'),loadOut,kw);
+    $('ldl').textContent='Нагрузка сейчас (от батареи)';tw($('load'),loadOut,kw);aplLoad=loadOut;aplRaw.push([now,Math.max(0,-d.I)*d.V*EFF]);while(aplRaw.length&&aplRaw[0][0]<now-20000)aplRaw.shift();stepDetect(now);
   }else{
     const hf=mode==='chg'?chgH(FL()-d.rem,Ib):0,ho=usable/(ldU()/(EFF*vRest(d)));
     if(mode==='chg'){
@@ -1115,7 +1144,7 @@ function show(d,quiet){
   roll($('bTime'),tm._t||'—');$('bTime').className=h<0.5?'low':'';$('bSub').textContent=bt2;
   $('board').classList.toggle('dis',mode==='dis');
   roll($('bSocV'),d.soc+' %');roll($('bLoadV'),mode==='dis'?kw(loadOut):'сеть');
-  flow(d,loadOut);session(d,now);sched();alarms(d,h);
+  flow(d,loadOut);session(d,now);sched();alarms(d,h);aplTick();
   const live=d.cells.map((x,k)=>[x,k]).filter(c=>c[0]>0.5);
   const mn=Math.min(...live.map(c=>c[0])),mx=Math.max(...live.map(c=>c[0]));
   const g=$('grid');
@@ -1141,21 +1170,120 @@ function show(d,quiet){
 const refresh=()=>{if(D)show(D,true);else sched()};
 
 
+// ---------- appliances: typical power and what each one costs the battery ----------
+const APL0=[
+  {n:'Холодильник',w:60,k:'run',x:'компрессор 100–150 Вт, в среднем ~60'},
+  {n:'Роутер',w:15,k:'run'},
+  {n:'Зарядки телефонов и ноутбука',w:40,k:'run'},
+  {n:'Свет',w:50,k:'run'},
+  {n:'ПК 1 + монитор',w:150,k:'run',x:'в играх 300–500 Вт'},
+  {n:'ПК 2 + монитор',w:150,k:'run',x:'в играх 300–500 Вт'},
+  {n:'Xbox',w:150,k:'run',x:'в игре 100–200 Вт'},
+  {n:'Телевизор 42" (плазма)',w:250,k:'run',x:'LED такого размера — 60–80 Вт'},
+  {n:'Обогреватель',w:400,k:'run'},
+  {n:'Кондиционер-инвертор (9)',w:600,k:'run',x:'300–800 Вт, на обогрев в мороз до ~1 кВт'},
+  {n:'Тёплый пол (один)',w:1000,k:'run',x:'на батарее не включать'},
+  {n:'Микроволновка',w:1300,k:'shot',m:5},
+  {n:'Индукция, 1 конфорка',w:1800,k:'shot',m:20},
+  {n:'Фен',w:2000,k:'shot',m:10}];
+if(!Array.isArray(S.apl)||!S.apl.length)S.apl=APL0.map(a=>({...a}));
+let aplLoad=0,aplSig='',meas=null,aplT=0,aplRaw=[];
+// ---- learning: find load steps during an outage, ask once what it was, then recognise it alone ----
+let stepLock=0,openEv=[];
+function stepDetect(now){
+  if(S.role==='rx'||demoT||mode!=='dis'||now<stepLock)return;
+  // median of each window (a sample or two from the switch moment must not drag it), steady = 80 % of samples near it
+  const win=(a,b)=>{const x=aplRaw.filter(r=>r[0]>=now-a&&r[0]<now-b).map(r=>r[1]).sort((p,q)=>p-q);if(x.length<3)return null;const m=x[x.length>>1],t=25+0.05*m;return{m,ok:x.filter(v=>Math.abs(v-m)<=t).length>=0.8*x.length}};
+  const A=win(5000,0),B=win(13000,8000);if(!A||!B)return;
+  const dW=A.m-B.m,steady=A.ok&&B.ok;
+  if(!steady||Math.abs(dW)<Math.max(40,0.08*B.m))return;
+  stepLock=now+12000;const w=Math.round(Math.abs(dW)/5)*5;
+  if(dW>0){openEv.push({t:now,w});openEv=openEv.slice(-8);aplSeen(now,w,0,false)}
+  else{const k=openEv.findIndex(e=>Math.abs(e.w-w)<=Math.max(30,0.25*e.w));if(k>=0){const e=openEv.splice(k,1)[0];aplSeen(e.t,e.w,(now-e.t)/60e3,true)}}}
+function aplSeen(t,w,dur,off){
+  const known=S.apl.find(a=>a.ok&&Math.abs(a.w-w)<=Math.max(25,0.15*a.w));
+  if(known){if(!off){known.cnt=(known.cnt||0)+1;known.lastT=t;log('узнал: '+known.n+' (~'+w+' Вт)')}
+    else if(known.k==='shot'&&dur>0.3&&dur<90)known.m=Math.round(((known.m||dur)*0.7+dur*0.3)*10)/10;
+    store();return}
+  const Q=S.aplQ||(S.aplQ=[]);
+  if(off){const q=Q.find(q=>q.t0===t);if(q){q.dur=Math.round(dur*10)/10;store()}return}
+  const sim=Q.find(q=>Math.abs(q.w-w)<=Math.max(25,0.2*q.w));
+  if(sim){sim.n=(sim.n||1)+1;sim.t=t;sim.t0=t;sim.w=Math.round((sim.w*0.6+w*0.4)/5)*5}
+  else{Q.unshift({id:t,t,t0:t,w});S.aplQ=Q.slice(0,6)}
+  store();log('новое включение ~'+w+' Вт — спрошу, что это')}
+// best guess among the list (typical power within ±40 %)
+const aplGuess=w=>{let b=-1,e=0.4;S.apl.forEach((a,i)=>{const r=Math.abs(a.w-w)/Math.max(a.w,w);if(r<e){e=r;b=i}});return b};
+function aplAct(id,act,i,name){
+  if(S.role==='rx'){if(mq?.connected)mq.publish(T('cmd'),JSON.stringify({apa:{id,act,i,name}}));S.aplQ=(S.aplQ||[]).filter(q=>q.id!==id);aplBuild();return}
+  const Q=S.aplQ||[],k=Q.findIndex(q=>q.id===id);if(k<0)return;const q=Q.splice(k,1)[0];
+  if(act==='ok'){
+    if(i>=0&&S.apl[i]){const a=S.apl[i];a.w=a.ok?Math.round((a.w*0.7+q.w*0.3)/5)*5:q.w;a.ok=true;a.cnt=(a.cnt||0)+(q.n||1);if(q.dur&&a.k==='shot')a.m=q.dur}
+    else if(name)S.apl.push({n:name,w:q.w,k:q.w>=1000&&q.dur&&q.dur<45?'shot':'run',m:q.w>=1000&&q.dur?q.dur:undefined,ok:true,cnt:q.n||1})}
+  store();aplSig='';aplBuild()}
+function aplQShow(){
+  const Q=S.aplQ||[],el=$('aplQ');if(!el)return;
+  el.innerHTML=Q.map(q=>{const g=aplGuess(q.w);
+    return '<div class="aq" data-id="'+q.id+'"><div class="aqt">Включили что-то на <b>~'+kw(q.w)+'</b> · '+hhmm(new Date(q.t))+(q.dur>=1?' · работало '+hm(q.dur/60):'')+(q.n>1?' · '+q.n+' раза':'')+'. Что это?</div>'+
+      '<div class="aqc"><select>'+S.apl.map((a,i)=>'<option value="'+i+'"'+(i===g?' selected':'')+'>'+esc(a.n)+' ('+Math.round(a.w)+' Вт)</option>').join('')+'<option value="-1"'+(g<0?' selected':'')+'>Новый прибор…</option></select>'+
+      '<input placeholder="Название" maxlength="40"'+(g<0?'':' hidden')+'><button class="b2 qok">Да</button><button class="ghost qx" aria-label="Не то">×</button></div></div>'}).join('');
+  el.querySelectorAll('.aq').forEach(b=>{const id=+b.dataset.id,sel=b.querySelector('select'),inp=b.querySelector('input');
+    sel.onchange=()=>{inp.hidden=sel.value!=='-1';if(!inp.hidden)inp.focus()};
+    b.querySelector('.qok').onclick=()=>{const i=+sel.value;if(i<0&&!inp.value.trim()){inp.focus();return}aplAct(id,'ok',i,inp.value.trim())};
+    b.querySelector('.qx').onclick=()=>aplAct(id,'no',-1,'')})}
+// average of the raw load over the last 5 seconds (the smoothed one lags too much for a 20-second measurement)
+const raw5=()=>{const t=Date.now()-5000,a=aplRaw.filter(x=>x[0]>=t);return a.length?a.reduce((s,x)=>s+x[1],0)/a.length:aplLoad};
+const aplSave=()=>{store();aplSig='';if(S.role==='rx')pushCfg({apl:S.apl});aplBuild()};
+function aplBuild(){
+  aplSig=JSON.stringify([S.apl,S.aplQ||[]]);aplQShow();const L=$('aplL');if(!L)return;
+  L.innerHTML=S.apl.map((a,i)=>'<div class="apr'+(a.w>=1500?' big':'')+(meas&&meas.i===i?' on':'')+'" data-i="'+i+'"><div class="an">'+esc(a.n)+(a.x?' <small>· '+esc(a.x)+'</small>':'')+(a.cnt?' <small>· узнал '+a.cnt+' раз</small>':a.meas?' <small>· замерено</small>':'')+'</div>'+
+    '<div class="aw"><input type="number" min="1" max="9000" value="'+Math.round(a.w)+'" aria-label="Мощность, Вт"><span class="lbl">Вт</span><button class="ghost am">Замерить</button><button class="ghost ax" aria-label="Убрать">×</button></div><div class="ai"></div></div>').join('');
+  L.querySelectorAll('.apr').forEach(r=>{const i=+r.dataset.i;
+    r.querySelector('input').onchange=e=>{const v=+e.target.value;if(v>0){S.apl[i].w=v;S.apl[i].ok=true;aplSave()}};
+    r.querySelector('.am').onclick=()=>measStart(i);
+    r.querySelector('.ax').onclick=()=>{S.apl.splice(i,1);aplSave()}});
+  aplTick(true)}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function aplTick(force){
+  if(!force&&Date.now()-aplT<3000)return;aplT=Date.now();
+  if(JSON.stringify([S.apl,S.aplQ||[]])!==aplSig)return aplBuild();
+  const fullWh=capU()*55*EFF,dis=mode==='dis'&&D,leftWh=D?Math.max(0,D.rem-S.rs)*vRest(D)*EFF:fullWh,base=dis?Math.max(50,aplLoad):ldU();
+  $('aplS').textContent=dis?'сейчас дом берёт '+kw(Math.round(aplLoad))+', батареи осталось ~'+fmt(leftWh/1000,1)+' кВт·ч':'батарея даёт дому ~'+fmt(fullWh/1000,1)+' кВт·ч от полной';
+  document.querySelectorAll('#aplL .apr').forEach(r=>{const a=S.apl[+r.dataset.i];if(!a)return;const el=r.querySelector('.ai');
+    if(meas&&meas.i===+r.dataset.i){el.innerHTML='<b>Включите прибор сейчас</b> · замер через '+Math.max(0,Math.ceil((meas.t+20e3-Date.now())/1e3))+' с';return}
+    if(meas&&meas.msg&&meas.j===+r.dataset.i&&Date.now()-meas.mt<15e3){el.innerHTML=meas.msg;return}
+    if(a.k==='shot'){const wh=a.w*a.m/60;el.innerHTML='за '+a.m+' мин ≈ <b>'+Math.max(1,Math.round(wh/fullWh*100))+' %</b> батареи ('+fmt(wh/1000,2)+' кВт·ч)'+(a.w>=1500?' · мощное, включайте по одному':'');return}
+    if(dis){const h0=leftWh/base,h1=leftWh/(base+a.w);el.innerHTML='если включить сейчас: хватит на <b>'+hm(h1)+'</b> вместо '+hm(h0)+' (−'+hm(h0-h1)+')';}
+    else{const h0=fullWh/base,h1=fullWh/(base+a.w),ha=fullWh/(a.w+40);el.innerHTML='сам по себе от полной: <b>'+(ha>24?'больше суток':'~'+hm(ha))+'</b> · в отключение при обычных '+kw(base)+': −'+hm(h0-h1)}})}
+function measStart(i){
+  if(meas&&!meas.msg)return;
+  if(mode!=='dis'){meas={j:i,msg:'Замер работает, когда дом питается от батареи — во время отключения.',mt:Date.now()};aplTick(true);return}
+  meas={i,base:raw5(),t:Date.now()};aplBuild();
+  const tk=setInterval(()=>aplTick(true),1000);
+  setTimeout(()=>{clearInterval(tk);const m=meas;if(!m||m.i!==i)return;const dW=Math.round((raw5()-m.base)/5)*5;
+    if(dW>=10){S.apl[i].w=dW;S.apl[i].ok=true;S.apl[i].meas=Date.now();meas={j:i,msg:'Замерено: <b>'+dW+' Вт</b>',mt:Date.now()};aplSave()}
+    else{meas={j:i,msg:'Разница меньше 10 Вт — прибор не включился? Попробуйте ещё раз.',mt:Date.now()};aplBuild()}},20e3)}
+$('aplA').onclick=()=>{const n=$('aplN').value.trim(),w=+$('aplW').value;if(!n||!(w>0)){$('aplN').focus();return}S.apl.push({n,w,k:w>=1000?'shot':'run',m:w>=1000?10:undefined});$('aplN').value='';$('aplW').value='';aplSave()};
+
 // ---------- generator ----------
 const genHours=()=>(S.genH||0)+(S.gen?(Date.now()-S.gen.t)/3600e3:0);
 function genSet(on){
   const now=Date.now();
-  if(on&&!S.gen){S.gen={t:now,wh:0};const t='Генератор запущен. Поставьте ток заряда 20 А — пункт 11 инвертора.';log(t);say(t)}
+  if(on&&!S.gen){S.gen={t:now,wh:0};const t=S.genVia!=='inv'?'Генератор запущен, дом на генераторе. Как только дадут свет, батарея начнёт заряжаться от сети — я сразу скажу.':'Генератор запущен. Поставьте ток заряда 20 А — пункт 11 инвертора.';log(t);say(t)}
   else if(!on&&S.gen){const h=(now-S.gen.t)/3600e3,kwh=(S.gen.wh||0)/1000,L=kwh*S.gl;S.genH=(S.genH||0)+h;
     S.gj=[{t:S.gen.t,end:now,kwh,L},...(S.gj||[])].slice(0,20);S.gen=null;S.genOff=now;
-    const t='Генератор остановлен: '+hm(h)+', примерно '+fmt(L,1)+' л. Когда дадут свет, верните ток заряда 40 А — пункт 11.';log(t);say(t)}
+    const t='Генератор остановлен: '+hm(h)+', примерно '+fmt(L,1)+' л.'+(S.genVia!=='inv'?' Не забудьте вернуть дом на инвертор.':' Когда дадут свет, верните ток заряда 40 А — пункт 11.');log(t);say(t)}
   store();genShow()}
 function genShow(){
   const on=!!S.gen,tot=genHours(),oil=tot-(S.oilH||0);
   $('genl').textContent='моточасы '+fmt(tot,1)+' ч'+(oil>=50?' · пора менять масло':' · до замены масла '+fmt(Math.max(0,50-oil),0)+' ч');
   $('genSt').className=on?'on':'';$('genNow').style.display=on?'':'none';$('genB').textContent=on?'Генератор остановлен':'Генератор запущен';
-  if(on){const h=(Date.now()-S.gen.t)/3600e3,kwh=(S.gen.wh||0)/1000,L=kwh*S.gl;
-    $('genSt').textContent='Работает с '+hhmm(new Date(S.gen.t))+'. Ток заряда на время генератора — 20 А (пункт 11).';
+  document.querySelectorAll('input[name=gv]').forEach(r=>{r.checked=r.value===(S.genVia||'direct');r.onchange=()=>{if(!r.checked)return;S.genVia=r.value;store();if(S.role==='rx')pushCfg({genVia:S.genVia});tlSig='';genShow()}});
+  $('g1x').textContent=S.genVia!=='inv'?'обычная нагрузка дома':'зарядка батареи + обычная нагрузка дома';
+  if(on){const h=(Date.now()-S.gen.t)/3600e3,kwh=(S.gen.wh||0)/1000,L=kwh*S.gl,lt=S.genVia!=='inv'&&S.gen.light;
+    $('genSt').className=lt?'lt':'on';
+    $('genSt').textContent=lt?'Свет дали в '+hhmm(new Date(S.gen.light))+'. Выключайте генератор, возвращайте дом на инвертор и нажмите «Генератор остановлен».':
+      S.genVia!=='inv'?'Работает с '+hhmm(new Date(S.gen.t))+'. Дом на генераторе напрямую. Когда дадут свет, батарея начнёт заряжаться от сети — приложение скажет.':
+      'Работает с '+hhmm(new Date(S.gen.t))+'. Ток заряда на время генератора — 20 А (пункт 11).';
     $('g0').textContent=hm(h);$('g0x').textContent='с '+hhmm(new Date(S.gen.t));$('g1').textContent=fmt(kwh,1)+' кВт·ч';$('g2').textContent=fmt(L,1)+' л';$('g2x').textContent='≈ '+grn(L*S.fu)}
   else $('genSt').textContent=oil>=50?'Не работает. Масло: прошло '+fmt(oil,0)+' моточасов — пора менять.':'Не работает.';
   $('genJ').innerHTML=(S.gj||[]).slice(0,5).map(j=>'<div class="row"><div>'+ddm(j.t)+' · '+hhmm(new Date(j.t))+'–'+hhmm(new Date(j.end))+'<br><span>'+hm((j.end-j.t)/3600e3)+' · ~'+fmt(j.kwh,1)+' кВт·ч</span></div><b>~'+fmt(j.L,1)+' л · '+grn(j.L*S.fu)+'</b></div>').join('')}
@@ -1164,15 +1292,18 @@ $('genOil').onclick=()=>{if(S.role==='rx'){mq?.connected&&mq.publish(T('cmd'),JS
 // generator running but the battery is discharging for 3 minutes: it has probably stopped
 let genDisT=0,genWarned=0;
 setInterval(()=>{if(S.gen)genShow();if(S.role==='rx'||demoT)return;
-  if(S.gen&&mode==='dis'){if(!genDisT)genDisT=Date.now();if(Date.now()-genDisT>180e3&&genWarned!==S.gen.t){genWarned=S.gen.t;const t='Генератор отмечен как работающий, а батарея уже 3 минуты разряжается. Проверьте генератор — мог заглохнуть или кончился бензин.';log(t);ntfy('Генератор?',t,4,'warning');say(t)}}else genDisT=0},30e3);
+  if(S.gen&&S.genVia!=='inv'&&S.gen.light&&mode==='chg'){const m=(Date.now()-S.gen.light)/60e3;if(m>=((S.gen.rem||0)+1)*10&&(S.gen.rem||0)<3){S.gen.rem=(S.gen.rem||0)+1;store();
+    const t='Напоминание: свет есть уже '+hm(m/60)+', а генератор всё ещё отмечен как работающий. Выключите генератор и верните дом на инвертор.';log(t);ntfy('Генератор ещё работает',t,4,'rotating_light');beep();say(t)}}
+  if(S.gen&&S.genVia==='inv'&&mode==='dis'){if(!genDisT)genDisT=Date.now();if(Date.now()-genDisT>180e3&&genWarned!==S.gen.t){genWarned=S.gen.t;const t='Генератор отмечен как работающий, а батарея уже 3 минуты разряжается. Проверьте генератор — мог заглохнуть или кончился бензин.';log(t);ntfy('Генератор?',t,4,'warning');say(t)}}else genDisT=0},30e3);
 
 // ---------- energy & money ----------
 const CHG=0.93;let enSave=0,demoEn=null;
 const isNight=hh=>S.hn>S.hd?(hh>=S.hn||hh<S.hd):(hh>=S.hn&&hh<S.hd);
 function energy(d,dt){
   const k=dkey(0),e=S.en[k]||(S.en[k]={cD:0,cN:0,out:0}),I=I0(d.I),wh=Math.abs(I*d.V)*dt/3600;
-  if(I>0)e[S.gen?'cG':isNight(new Date().getHours())?'cN':'cD']=(e[S.gen?'cG':isNight(new Date().getHours())?'cN':'cD']||0)+wh;else if(I<0)e.out+=wh;
-  if(S.gen&&mode!=='dis'){S.gen.wh=(S.gen.wh||0)+(Math.max(0,I)*d.V/CHG+ldU())*dt/3600}
+  const gI=S.gen&&S.genVia==='inv',ck=gI?'cG':isNight(new Date().getHours())?'cN':'cD';
+  if(I>0)e[ck]=(e[ck]||0)+wh;else if(I<0)e.out+=wh;
+  if(S.gen&&(gI?mode!=='dis':!S.gen.light)){S.gen.wh=(S.gen.wh||0)+((gI?Math.max(0,I)*d.V/CHG:0)+ldU())*dt/3600}
   if(Date.now()-enSave>60e3){enSave=Date.now();const ks=Object.keys(S.en).sort();while(ks.length>62)delete S.en[ks.shift()];store();money()}
 }
 const cost=e=>(e.cD*S.pd+e.cN*S.pd*S.pn+(e.cG||0)*S.gl*S.fu)/1000/CHG;
@@ -1417,6 +1548,7 @@ function onMsg(topic,buf){
   let m;try{m=JSON.parse(new TextDecoder().decode(buf))}catch(e){return}
   const k=topic.split('/').pop();
   if(S.role==='tx'&&k==='cmd'){
+    if(m.apa){aplAct(m.apa.id,m.apa.act,m.apa.i,m.apa.name);txT=0;return}
     if(m.gen){log('команда с телефона просмотра: генератор '+(m.gen==='on'?'запущен':'остановлен'));genSet(m.gen==='on');txT=0;return}
     if(m.oil){S.oilH=genHours();store();genShow();txT=0;return}
     if(m.scan){log('команда с телефона просмотра: поиск батарей');scanKnown();txBeat();return}
@@ -1445,18 +1577,34 @@ function ntfy(title,message,priority=3,tag=''){
   fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:'jkmon-'+S.key,title,message,priority,tags:tag?[tag]:[]})}).catch(e=>log('ntfy: '+e.message));
 }
 function schCur(){const n=new Date(),m=n.getHours()*60+n.getMinutes();return win(0).find(([a,b])=>m>=a&&m<b)}
+// Light events. Nothing to press: an outage starts when the battery starts feeding the house, and the light is back
+// only when the battery starts CHARGING again. A pause in between (house moved to a generator, inverter waiting) is
+// not the light, so nothing is said. Spoken only on the phone at the battery; every phone gets the push.
+const sayB=t=>{if(S.role!=='rx')say(t)};
 function onEvent([a,b],d,h){
   const cw=schCur();
-  if(b==='dis'&&S.gen){const t='Генератор перестал давать ток — дом снова от батареи. Проверьте генератор: мог заглохнуть или кончился бензин.';ntfy('Генератор остановился?',t,4,'warning');say(t);return}
-  if(b==='dis'&&Date.now()-(S.genOff||0)<10*60e3){say('Генератор выключен, дом снова от батареи. Хватит примерно до '+clock(h)+'.');return}
-  if(a==='dis'&&S.gen){say('Генератор подключился, батарея заряжается.');return}
-  if(b==='dis'){const t=(cw?'По графику до '+mmTxt(cw[1])+'. ':'Вне графика! ')+'Батарея '+d.soc+' %, хватит примерно до '+clock(h)+'.';ntfy('Свет пропал',t,4,'electric_plug');say('Свет пропал. '+t)}
-  else if(a==='dis'&&b==='idle'&&S.last?.cut&&Date.now()-S.last.end<60e3){const t='Батарея разрядилась до '+fmt(S.last.vEnd,1)+' В, инвертор отключил дом. Когда дадут свет, она зарядится сама.';ntfy('Инвертор отключился',t,5,'warning');say(t)}
-  else if(a==='dis'||(b==='chg'&&S.last?.cut&&Date.now()-S.last.end<24*3600e3&&!S.last.told)){
-    const s=S.last;if(s&&s.cut)s.told=1;
-    const t=(cw?'Раньше графика: по графику свет был бы в '+mmTxt(cw[1])+'. ':'')+outTxt(s,d);
-    const tp=homeTip();let tt=t;if(tp?.k&&!tp.pre){S.tipS[tp.k]=Date.now();store();tt+=' '+tp.t}ntfy('Свет дали',tt,3,'bulb');say('Свет дали. '+tt)}
+  if(S.out&&Date.now()-S.out.t>24*3600e3)S.out=null;
+  if(S.gen&&S.genVia!=='inv'){
+    if(b==='chg'&&!S.gen.light){S.gen.light=Date.now();S.gen.rem=0;store();genShow();log('свет дали, пока дом на генераторе')}
+    if(!(b==='dis'&&S.gen.light))return}
+  if(S.gen&&S.genVia==='inv'){if(b==='dis'){const t='Генератор перестал давать ток — дом снова от батареи. Проверьте генератор: мог заглохнуть или кончился бензин.';ntfy('Генератор остановился?',t,4,'warning');sayB(t);return}
+    if(a==='dis'){sayB('Генератор подключился, батарея заряжается.');return}}
+  if(b==='dis'&&Date.now()-(S.genOff||0)<10*60e3){sayB('Генератор выключен, дом снова от батареи. Хватит примерно до '+clock(h)+'.');return}
+  if(b==='dis'){
+    if(S.out){sayB('Дом снова от батареи. Хватит примерно до '+clock(h)+'.');return}
+    S.out={t:Date.now()};store();
+    const t=(cw?'По графику до '+mmTxt(cw[1])+'. ':'Вне графика! ')+'Батарея '+d.soc+' %, хватит примерно до '+clock(h)+'.';ntfy('Свет пропал',t,4,'electric_plug');sayB('Свет пропал. '+t)}
+  else if(a==='dis'&&b==='idle'&&S.last?.cut&&Date.now()-S.last.end<60e3){const t='Батарея разрядилась до '+fmt(S.last.vEnd,1)+' В, инвертор отключил дом. Когда дадут свет, она зарядится сама.';ntfy('Инвертор отключился',t,5,'warning');sayB(t)}
+  else if(b==='chg'&&S.out){
+    const t=(cw?'Раньше графика: по графику свет был бы в '+mmTxt(cw[1])+'. ':'')+lightTxt(d);S.out=null;store();
+    const tp=homeTip();let tt=t;if(tp?.k&&!tp.pre){S.tipS[tp.k]=Date.now();store();tt+=' '+tp.t}ntfy('Свет дали',tt,3,'bulb');sayB('Свет дали. '+tt)}
 }
+// the outage as a whole (from the moment the battery started feeding the house), and when it will be full again
+function lightTxt(d){
+  const h=S.out?(Date.now()-S.out.t)/3600e3:0,kwh=Math.max(0,d.def||0)*55/1000;
+  let t=(h>0.05?'Света не было '+hm(h)+'. ':'')+(kwh>0.1?'Батарея отдала '+fmt(kwh,1)+' кВт·ч. ':'')+'В батарее '+d.soc+' %.';
+  const q=Math.max(0,FL()-d.rem),I=Iavg>1?Iavg:0;if(q>1&&I)t+=' Полностью зарядится примерно к '+clock(chgH(q,I))+'.';
+  return t}
 // what the outage that just ended took, and when the battery will be full again
 function outTxt(s,d){
   let t='';
@@ -1537,7 +1685,7 @@ $('bkF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=J
   $('bkM').textContent='Восстановлено, перезапускаю…';setTimeout(()=>location.reload(),800)}catch(x){$('bkM').textContent='Не получилось: '+x.message}};
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'}):null;
 document.querySelectorAll('.card').forEach(c=>io?io.observe(c):c.classList.add('in'));
-sched();lists();draw();money();genShow();schShow();fetchSch();if(S.role!=='rx')auto();
+sched();lists();draw();money();genShow();aplBuild();schShow();fetchSch();if(S.role!=='rx')auto();
 if(new URLSearchParams(location.search).has('board'))setTimeout(()=>$('tab').click(),400);
 }
 </script>
